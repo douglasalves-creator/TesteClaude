@@ -523,8 +523,8 @@
   <!-- Aba Desenvolvimento: projeção da semana anterior × atual por Setor (área) e usina, com o que mudou -->
   <div id="desBody" hidden>
     <div class="card res" id="desResumo"></div>
-    <div class="card mt dg-card" id="desGraf"></div>
     <div class="card mt"><div id="desTree"></div></div>
+    <div class="card mt dg-card" id="desGraf"></div>
   </div>
 </main>
 
@@ -1305,80 +1305,87 @@ function abrevBR(v) {
   return s + a.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 }
 function renderGraficoDES() {
-  const box = $('#desGraf'), G = serieDES(), ds = G.ds, modo = S.dgModo || 'rs';
-  const cab = '<div class="dg-cab"><h3>Projeção total por semana</h3><span class="sub">' +
-    (modo === 'pct' ? 'variação % de cada setor desde ' + (ds[0] ? dt(ds[0]).slice(0, 5) : '—') : 'R$ · um setor por linha') + (S.f.us.size ? ' · usinas filtradas' : '') + '</span>' +
-    '<div class="r"><div class="segm"><button type="button" data-dgm="rs"' + (modo === 'rs' ? ' class="on"' : '') + '>R$</button><button type="button" data-dgm="pct"' + (modo === 'pct' ? ' class="on"' : '') + '>Variação %</button>' +
+  // Variação semana a semana: para cada Data do Fluxo, quanto cada setor subiu ou caiu em relação ao fluxo anterior.
+  const box = $('#desGraf'), G = serieDES(), ds = G.ds, modo = S.dgModo === 'tab' || S.dgModo === 'pct' ? S.dgModo : 'rs';
+  const cab = '<div class="dg-cab"><h3>Variação da projeção semana a semana</h3><span class="sub">cada grupo = quanto cada setor mudou em relação ao fluxo anterior' +
+    (S.f.us.size ? ' · usinas filtradas' : '') + '</span>' +
+    '<div class="r"><div class="segm"><button type="button" data-dgm="rs"' + (modo === 'rs' ? ' class="on"' : '') + '>R$</button><button type="button" data-dgm="pct"' + (modo === 'pct' ? ' class="on"' : '') + '>%</button>' +
     '<button type="button" data-dgm="tab"' + (modo === 'tab' ? ' class="on"' : '') + '>Tabela</button></div></div></div>';
-  const leg = '<div class="dg-leg">' + G.series.map((x) => '<span><i style="border-color:' + x.cor + '"></i>' + esc(x.nome) + '</span>').join('') + '</div>';
+  const leg = '<div class="dg-leg">' + G.series.map((x) => '<span><i style="border-color:' + x.cor + ';border-top-width:8px;width:10px;border-radius:2px"></i>' + esc(x.nome) + '</span>').join('') + '</div>';
   if (ds.length < 2 || !G.series.length) { box.innerHTML = cab + '<p class="muted" style="margin:8px 0 12px">O gráfico aparece quando houver pelo menos duas Datas do Fluxo.</p>'; return; }
-  const iA = ds.indexOf(S.f.ant), iB = ds.indexOf(S.f.atu);
+  const iB = ds.indexOf(S.f.atu);
+  const varR = (x, i) => x.v[i] - x.v[i - 1], varP = (x, i) => (Math.abs(x.v[i - 1]) < 0.005 ? 0 : (x.v[i] / x.v[i - 1] - 1) * 100);
+  const fP = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  const fR = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + abrevBR(Math.abs(v)).replace('−', '');
   if (modo === 'tab') {
     let t = '<div style="overflow-x:auto"><table class="dg-tab"><thead><tr><th>Data do Fluxo</th>' + G.series.map((x) => '<th>' + esc(x.nome) + '</th>').join('') + '<th>Total</th></tr></thead><tbody>';
-    ds.forEach((d, i) => { const tot = G.series.reduce((s2, x) => s2 + x.v[i], 0);
-      t += '<tr' + (i === iA || i === iB ? ' class="hl"' : '') + '><td>' + dt(d) + '</td>' + G.series.map((x) => '<td>' + num(x.v[i]) + '</td>').join('') + '<td><b>' + num(tot) + '</b></td></tr>'; });
-    box.innerHTML = cab + t + '</tbody></table></div>'; return;
+    ds.forEach((d, i) => {
+      const tot = G.series.reduce((s2, x) => s2 + x.v[i], 0), totA = i ? G.series.reduce((s2, x) => s2 + x.v[i - 1], 0) : 0;
+      const cel = (v, va) => '<td>' + num(v) + (i ? '<br><small class="' + (v - va > 0.005 ? 'neg' : v - va < -0.005 ? 'sobe' : 'muted') + '">' + (Math.abs(v - va) < 0.005 ? '0,00' : (v - va > 0 ? '▲ ' : '▼ ') + _n2.format(Math.abs(v - va))) + '</small>' : '') + '</td>';
+      t += '<tr' + (i === iB || i === ds.indexOf(S.f.ant) ? ' class="hl"' : '') + '><td>' + dt(d) + '</td>' + G.series.map((x) => cel(x.v[i], i ? x.v[i - 1] : 0)).join('') + cel(tot, totA).replace('<td>', '<td style="font-weight:700">') + '</tr>';
+    });
+    box.innerHTML = cab + t + '</tbody></table><p class="muted" style="font-size:11px;margin:0 0 8px">Embaixo de cada valor, a mudança para o fluxo anterior: ▲ subiu · ▼ caiu.</p></div>'; return;
   }
-  // Valores no eixo: R$ ou variação % desde a primeira semana (todos no mesmo eixo).
-  const val = (x, i) => (modo === 'pct' ? (Math.abs(x.v[0]) < 0.005 ? 0 : (x.v[i] / x.v[0] - 1) * 100) : x.v[i]);
-  const W = Math.max(520, Math.round(box.clientWidth - 36)), H = 300, padL = 64, padR = 210, padT = 16, padB = 30;
+  const val = (x, i) => (modo === 'pct' ? varP(x, i) : varR(x, i)), fv = modo === 'pct' ? fP : fR;
+  const sem = ds.slice(1).map((d, k) => k + 1); // índices dos fluxos que têm anterior
+  const W = Math.max(520, Math.round(box.clientWidth - 36)), H = 320, padL = 64, padR = 12, padT = 26, padB = 44;
   const iw = W - padL - padR, ih = H - padT - padB;
-  let lo = Infinity, hi = -Infinity;
-  G.series.forEach((x) => ds.forEach((d, i) => { const v = val(x, i); lo = Math.min(lo, v); hi = Math.max(hi, v); }));
-  if (modo === 'rs') lo = Math.min(0, lo);
-  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
-  // Escala "redonda"
-  const passo = (() => { const bruto = (hi - lo) / 4, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p10; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p10; })();
+  let lo = 0, hi = 0;
+  G.series.forEach((x) => sem.forEach((i) => { const v = val(x, i); lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+  if (hi - lo < 1e-9) { hi = 1; lo = -1; }
+  const passo = (() => { const bruto = (hi - lo) / 5, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p10; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p10; })();
   lo = Math.floor(lo / passo) * passo; hi = Math.ceil(hi / passo) * passo;
-  const X = (i) => padL + (ds.length === 1 ? iw / 2 : (i / (ds.length - 1)) * iw), Y = (v) => padT + ih - ((v - lo) / (hi - lo)) * ih;
-  const fy = (v) => (modo === 'pct' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : abrevBR(v));
+  const Y = (v) => padT + ih - ((v - lo) / (hi - lo)) * ih, y0 = Y(0);
+  const nS = G.series.length, gw = iw / sem.length, bw = Math.max(6, Math.min(24, (gw * 0.7 - (nS - 1) * 2) / nS)), larg = nS * bw + (nS - 1) * 2;
+  const gx = (k) => padL + gw * k + (gw - larg) / 2;
   let g = '';
-  // Destaque das duas semanas comparadas (anterior × atual)
-  if (iA !== -1 && iB !== -1 && ds.length > 2) { // com só duas semanas, todo o gráfico já é o destaque
-    const x0 = Math.min(X(iA), X(iB)), x1 = Math.max(X(iA), X(iB));
-    g += '<rect x="' + (x0 - 14) + '" y="' + padT + '" width="' + (x1 - x0 + 28) + '" height="' + ih + '" rx="8" fill="#FDEBDF" opacity=".7"/>';
+  sem.forEach((i, k) => { if (i === iB) g += '<rect x="' + (padL + gw * k + 4) + '" y="' + (padT - 18) + '" width="' + (gw - 8) + '" height="' + (ih + 18) + '" rx="10" fill="#FDEBDF" opacity=".75"/>'; });
+  for (let v = lo; v <= hi + passo / 2; v += passo) {
+    const zero = Math.abs(v) < passo / 1000;
+    g += '<line x1="' + padL + '" x2="' + (padL + iw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (zero ? '#9AA0A6' : '#EEEEEE') + '" stroke-width="1"/>' +
+      '<text x="' + (padL - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (zero ? '0' : fv(v)) + '</text>';
   }
-  for (let v = lo; v <= hi + passo / 2; v += passo) g += '<line x1="' + padL + '" x2="' + (padL + iw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#EEEEEE" stroke-width="1"/><text x="' + (padL - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fy(v) + '</text>';
-  const cada = Math.max(1, Math.ceil(ds.length / Math.max(2, Math.floor(iw / 56))));
-  ds.forEach((d, i) => { if (i % cada === 0 || i === ds.length - 1 || i === iA || i === iB) g += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle"' + (i === iA || i === iB ? ' class="lb"' : '') + '>' + dt(d).slice(0, 5) + '</text>'; });
-  G.series.forEach((x) => {
-    g += '<polyline fill="none" stroke="' + x.cor + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + ds.map((d, i) => X(i) + ',' + Y(val(x, i))).join(' ') + '"/>';
-    ds.forEach((d, i) => { const dest = i === iA || i === iB; g += '<circle cx="' + X(i) + '" cy="' + Y(val(x, i)) + '" r="' + (dest ? 5 : 3.5) + '" fill="' + x.cor + '" stroke="#fff" stroke-width="2"/>'; });
+  g += '<text x="' + (padL + 6) + '" y="' + (padT - 6) + '" style="font-size:10.5px">▲ projeção subiu</text><text x="' + (padL + 6) + '" y="' + (padT + ih + 14) + '" style="font-size:10.5px">▼ projeção caiu</text>';
+  sem.forEach((i, k) => {
+    const dest = i === iB, postos = []; // rótulos já colocados no grupo em destaque (para não encostarem)
+    G.series.forEach((x, j) => {
+      const v = val(x, i), x0 = gx(k) + j * (bw + 2), yv = Y(v), h = Math.abs(yv - y0), r = Math.min(4, h);
+      if (h < 0.5) { g += '<line x1="' + x0 + '" x2="' + (x0 + bw) + '" y1="' + y0 + '" y2="' + y0 + '" stroke="' + x.cor + '" stroke-width="2"/>'; return; }
+      // barra com a ponta arredondada (4px) e a base reta, saindo da linha do zero
+      const top = v > 0;
+      const d = top ? 'M' + x0 + ',' + y0 + ' V' + (yv + r) + ' Q' + x0 + ',' + yv + ' ' + (x0 + r) + ',' + yv + ' H' + (x0 + bw - r) + ' Q' + (x0 + bw) + ',' + yv + ' ' + (x0 + bw) + ',' + (yv + r) + ' V' + y0 + ' Z'
+        : 'M' + x0 + ',' + y0 + ' V' + (yv - r) + ' Q' + x0 + ',' + yv + ' ' + (x0 + r) + ',' + yv + ' H' + (x0 + bw - r) + ' Q' + (x0 + bw) + ',' + yv + ' ' + (x0 + bw) + ',' + (yv - r) + ' V' + y0 + ' Z';
+      g += '<path d="' + d + '" fill="' + x.cor + '"' + (dest ? '' : ' opacity=".85"') + '/>';
+      if (dest) {
+        const txt = fv(v), lw = txt.length * 5.6 + 4, cx = x0 + bw / 2;
+        let ly = top ? yv - 5 : yv + 12;
+        const bate = () => postos.some((q) => Math.abs(q.x - cx) < (q.w + lw) / 2 && Math.abs(q.y - ly) < 11);
+        while (bate()) ly += top ? -11 : 11;
+        postos.push({ x: cx, y: ly, w: lw });
+        g += '<text x="' + cx + '" y="' + ly + '" text-anchor="middle" class="lbv" style="font-size:10px">' + txt + '</text>';
+      }
+    });
+    g += '<text x="' + (padL + gw * k + gw / 2) + '" y="' + (H - 22) + '" text-anchor="middle"' + (dest ? ' class="lb"' : '') + '>' + dt(ds[i]).slice(0, 5) + '</text>' +
+      '<text x="' + (padL + gw * k + gw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" style="font-size:10px">vs ' + dt(ds[i - 1]).slice(0, 5) + '</text>' +
+      '<rect class="dgh" data-i="' + i + '" x="' + (padL + gw * k) + '" y="' + (padT - 18) + '" width="' + gw + '" height="' + (ih + 18) + '" fill="transparent"/>';
   });
-  // Rótulos diretos no fim de cada linha (nome + valor da semana atual), afastados para não encostar, com fio-guia.
-  const ult = iB !== -1 ? iB : ds.length - 1, xe = padL + iw;
-  const labs = G.series.map((x) => ({ x, y0: Y(val(x, ult)), y: Y(val(x, ult)) })).sort((a, b) => a.y0 - b.y0);
-  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 30) labs[i].y = labs[i - 1].y + 30;
-  if (labs.length && labs[labs.length - 1].y > padT + ih) labs[labs.length - 1].y = padT + ih; // só os de baixo sobem
-  for (let i = labs.length - 2; i >= 0; i--) if (labs[i + 1].y - labs[i].y < 30) labs[i].y = labs[i + 1].y - 30;
-  labs.forEach((l) => {
-    const lx = xe + 18;
-    g += '<path d="M' + (X(ult) + 6) + ',' + l.y0 + ' L' + (lx - 4) + ',' + l.y + '" stroke="' + l.x.cor + '" stroke-width="1" fill="none" opacity=".6"/>' +
-      '<text x="' + lx + '" y="' + (l.y - 2) + '" class="lb">' + esc(l.x.nome) + '</text>' +
-      '<text x="' + lx + '" y="' + (l.y + 12) + '" class="lbv">' + (modo === 'pct' ? fy(val(l.x, ult)) + ' · ' : '') + brl2(l.x.v[ult]) + '</text>';
+  box.innerHTML = cab + leg + '<svg class="dg-svg" viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="Variação da projeção semana a semana, por setor">' + g + '</svg><div class="dg-tip" id="dgTip" hidden></div>';
+  const tip = $('#dgTip');
+  box.querySelectorAll('.dgh').forEach((el) => {
+    el.addEventListener('mousemove', (ev) => {
+      const i = +el.dataset.i, tot = G.series.reduce((s2, x) => s2 + x.v[i], 0), totA = G.series.reduce((s2, x) => s2 + x.v[i - 1], 0);
+      const mud = (a, b) => { const d = b - a; if (Math.abs(d) < 0.005) return '<span>sem mudança</span>'; const p = Math.abs(a) < 0.005 ? '' : ' (' + fP((b / a - 1) * 100) + ')';
+        return '<span class="' + (d < 0 ? 'sobe' : 'neg') + '">' + (d > 0 ? '▲ subiu ' : '▼ caiu ') + abrevBR(Math.abs(d)) + p + '</span>'; };
+      tip.innerHTML = '<div class="t">' + dt(ds[i - 1]) + ' → ' + dt(ds[i]) + '</div>' +
+        G.series.map((x) => '<div class="ln"><i style="background:' + x.cor + '"></i>' + esc(x.nome) + '<span class="v">' + brl2(x.v[i]) + '</span><span class="d" style="width:150px">' + mud(x.v[i - 1], x.v[i]) + '</span></div>').join('') +
+        '<div class="ln" style="margin-top:4px;border-top:1px solid rgba(255,255,255,.2);padding-top:4px"><b>Total</b><span class="v"><b>' + brl2(tot) + '</b></span><span class="d" style="width:150px">' + mud(totA, tot) + '</span></div>';
+      tip.hidden = false;
+      const bx = box.getBoundingClientRect(), px = ev.clientX - bx.left, w = tip.offsetWidth;
+      tip.style.left = (px + 16 + w > bx.width ? px - w - 16 : px + 16) + 'px';
+      tip.style.top = Math.max(8, ev.clientY - bx.top - tip.offsetHeight / 2) + 'px';
+    });
+    el.addEventListener('mouseleave', () => { tip.hidden = true; });
   });
-  g += '<line id="dgCross" x1="0" x2="0" y1="' + padT + '" y2="' + (padT + ih) + '" stroke="#80868C" stroke-width="1" opacity="0"/>' +
-    '<rect id="dgHit" x="' + (padL - 20) + '" y="' + padT + '" width="' + (iw + 40) + '" height="' + ih + '" fill="transparent"/>';
-  box.innerHTML = cab + leg + '<svg class="dg-svg" viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="Projeção total por semana, um setor por linha">' + g + '</svg><div class="dg-tip" id="dgTip" hidden></div>';
-  // Passar o mouse: linha vertical na semana mais próxima e caixinha com os valores e o desvio para a semana anterior.
-  const svg = box.querySelector('svg'), tip = $('#dgTip'), cross = $('#dgCross');
-  const mover = (ev) => {
-    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * (W / r.width);
-    let i = Math.round(((mx - padL) / iw) * (ds.length - 1)); i = Math.max(0, Math.min(ds.length - 1, i));
-    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', '1');
-    const tot = G.series.reduce((s2, x) => s2 + x.v[i], 0), totA = i > 0 ? G.series.reduce((s2, x) => s2 + x.v[i - 1], 0) : null;
-    const dlt = (a, b) => { if (b === null) return ''; const d = b - a; if (Math.abs(d) < 0.005) return '<span>0,00</span>'; return '<span class="' + (d > 0 ? 'sobe' : 'neg') + '">' + (d > 0 ? '▼ ' : '▲ ') + abrevBR(Math.abs(d)) + '</span>'; };
-    tip.innerHTML = '<div class="t">Fluxo de ' + dt(ds[i]) + (i === iA ? ' · anterior' : i === iB ? ' · atual' : '') + '</div>' +
-      G.series.map((x) => '<div class="ln"><i style="background:' + x.cor + '"></i>' + esc(x.nome) + '<span class="v">' + brl2(x.v[i]) + '</span><span class="d">' + dlt(x.v[i], i > 0 ? x.v[i - 1] : null) + '</span></div>').join('') +
-      '<div class="ln" style="margin-top:4px;border-top:1px solid rgba(255,255,255,.2);padding-top:4px"><b>Total</b><span class="v"><b>' + brl2(tot) + '</b></span><span class="d">' + dlt(tot, totA) + '</span></div>' +
-      (i > 0 ? '<div style="opacity:.7;font-size:11px;margin-top:4px">Δ = semana anterior − esta (▼ caiu · ▲ subiu)</div>' : '');
-    tip.hidden = false;
-    const bx = box.getBoundingClientRect(), px = ev.clientX - bx.left, w = tip.offsetWidth;
-    tip.style.left = (px + 16 + w > bx.width ? px - w - 16 : px + 16) + 'px';
-    tip.style.top = Math.max(8, ev.clientY - bx.top - tip.offsetHeight / 2) + 'px';
-  };
-  const sair = () => { tip.hidden = true; cross.setAttribute('opacity', '0'); };
-  const hit = $('#dgHit'); hit.addEventListener('mousemove', mover); hit.addEventListener('mouseleave', sair);
 }
 window.addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { if (S.d && S.setor && S.setor.modo === 'des') renderGraficoDES(); }, 150); }; })());
 function celDES(m, a, u) {
