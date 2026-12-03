@@ -232,6 +232,7 @@
   .fld .com-us label{flex-direction:row; align-items:center; gap:8px; font-size:12.5px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:500; display:flex}
   .fld .com-us input{width:16px; height:16px; margin:0; accent-color:var(--aurora)}
   /* Painel de entrada */
+  .h1-setor{font-weight:500; color:#9aa1a8}
   .entrada{max-width:1100px; margin:48px auto 24px; text-align:center}
   .entrada h2{font-size:22px; margin:0 0 6px}
   .ent-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-top:24px}
@@ -485,7 +486,7 @@
 
 <header class="top">
   <div class="top-in" style="max-width:2200px; margin:0 auto; padding-inline:32px">
-    <h1>Controle Financeiro</h1>
+    <h1>Controle Financeiro<span class="h1-setor" id="h1Setor"></span></h1>
     <div class="top-r">
       <button id="btnInicio" type="button" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
       <span class="stamp" id="stamp"></span>
@@ -810,6 +811,7 @@ function mostrarEntrada(msg) {
   if (S.drawer) fecharDrawer();
   ['#filtros', '#obra', '#pick', '#resumoBody', '#gaBody', '#desBody', '#mods', '#btnInicio'].forEach((q) => { $(q).hidden = true; });
   $('#avisos').innerHTML = '';
+  $('#h1Setor').textContent = '';
   $('#entrada').hidden = false;
   const d = S.d || S.semAcesso || {}, ok = new Set(setoresLiberados());
   const todos = d.todosSetores || setoresLiberados();
@@ -836,7 +838,9 @@ function entrar(nome) {
   }
   S.naEntrada = false;
   S.setor = st;
-  $('#entrada').hidden = true; $('#mods').hidden = false; $('#btnInicio').hidden = false;
+  // Dentro do setor não há barra de abas: para trocar, o botão Início volta ao painel de entrada.
+  $('#entrada').hidden = true; $('#mods').hidden = true; $('#btnInicio').hidden = false;
+  $('#h1Setor').textContent = ' · ' + nome;
   document.querySelectorAll('#mods button').forEach((x) => x.classList.toggle('on', x.dataset.setor === nome));
   S.filtroM = null;
   prepararSetor();

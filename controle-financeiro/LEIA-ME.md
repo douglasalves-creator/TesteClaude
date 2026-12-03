@@ -65,10 +65,11 @@ Enquanto a aba **Acessos** não existir, todos veem todas as abas e só os e-mai
 - Clicando num setor liberado, ele abre. Clicando num sem acesso, o painel avisa: "Você não tem acesso ao módulo X.
   Módulos liberados para você: …" e continua na entrada, com os liberados em destaque.
 - Quem não tem nenhum setor liberado vê todos com cadeado e o aviso para pedir a liberação.
-- Dentro de um setor, as abas no topo trocam entre os setores liberados, e o botão **Início** volta para o painel de entrada.
+- Dentro de um setor não há barra de abas: o nome do setor aparece ao lado do título e, para trocar, o botão **Início** volta
+  para o painel de entrada.
 - O que a pessoa não pode ver continua sem chegar ao navegador (o painel de entrada só recebe o nome dos setores).
 
-No topo há uma aba por setor: **Supply**, **EP**, **GA** e **Desenvolvimento**.
+Setores: **Supply**, **EP**, **GA** e **Desenvolvimento** (escolhidos no painel de entrada).
 
 **Desenvolvimento** (projeção da semana anterior × atual)
 1. Fonte: só a aba **Projeções - Desenvolvimento** (colunas Data programada de pgto, Fornecedor, Valor, Comentário, Projeto,
