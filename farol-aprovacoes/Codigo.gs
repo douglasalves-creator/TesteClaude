@@ -239,7 +239,7 @@ function onEdit(e) {
 /* Cache                                                               */
 /* ------------------------------------------------------------------ */
 
-const CACHE_VERSAO = 'v11';
+const CACHE_VERSAO = 'v12';
 
 // Fuso da planilha; definido antes de processar (vazio nos testes fora do Apps Script).
 let FUSO_PLANILHA_ = '';
@@ -467,8 +467,7 @@ const LAYOUTS = {
       requisitante: { nomes: ['Requisitante'] },
       projeto: { nomes: ['Projeto'] },
       dataRequisicao: { nomes: ['Data Requisição', 'Requisição'] },
-      dataCriacao: { nomes: ['Data de Criação'] },
-      dataAlteracao: { nomes: ['Data de Alteração'] },
+      dataMovimentacao: { nomes: ['Data Movimentação', 'Movimentação'] },
       tipo: { nomes: ['Tip. Requisição'] },
       setor: { nomes: ['Setor'] },
       vencimento: { nomes: ['Data Vencimento'] },
@@ -505,7 +504,7 @@ const LAYOUTS = {
       requisitante: { nomes: ['Requisitante'] },
       projeto: { nomes: ['Código Projeto'] },
       dataRequisicao: { nomes: ['Data Requisição'] },
-      dataCriacao: { nomes: ['Data de Criação'] },
+      dataMovimentacao: { nomes: ['Data Movimentação'] },
       tipo: { nomes: ['Tip. Requisição'] },
       cdSetor: { nomes: ['Cd.Setor', 'Cd. Setor'] },
       setor: { nomes: ['Descrição Setor'] },
@@ -655,17 +654,15 @@ function processarRelatorio_(data, hojeIso, feriadosExtras, opcoes) {
         requisitante: txt_(cel(row, col.requisitante)),
         tipo: txt_(cel(row, col.tipo)),
         dataRequisicao: parseData_(cel(row, col.dataRequisicao)),
-        dataCriacao: null, dataAlteracao: null,
+        dataMovimentacao: null,
         vencimento: parseData_(cel(row, col.vencimento)),
         progPagto: null, centros: [], projetos: []
       };
       ordemReqs.push(id);
     }
 
-    const criacao = parseData_(cel(row, col.dataCriacao));
-    if (criacao && (!q.dataCriacao || criacao < q.dataCriacao)) q.dataCriacao = criacao;
-    const alteracao = parseData_(cel(row, col.dataAlteracao));
-    if (alteracao && (!q.dataAlteracao || alteracao > q.dataAlteracao)) q.dataAlteracao = alteracao;
+    const mov = parseData_(cel(row, col.dataMovimentacao));
+    if (mov && (!q.dataMovimentacao || mov > q.dataMovimentacao)) q.dataMovimentacao = mov;
     const prog = parseData_(cel(row, col.progPagto));
     if (prog && (!q.progPagto || prog < q.progPagto)) q.progPagto = prog;
     const cc = txt_(cel(row, col.centroCusto));
@@ -841,8 +838,7 @@ function processarRelatorio_(data, hojeIso, feriadosExtras, opcoes) {
       titulos: Object.keys(q.titulos).filter(function (t) { return t !== '-'; }),
       valor: Math.round(valor * 100) / 100,
       dataRequisicao: iso_(q.dataRequisicao),
-      dataCriacao: isoHora_(q.dataCriacao),
-      dataAlteracao: isoHora_(q.dataAlteracao),
+      dataMovimentacao: isoHora_(q.dataMovimentacao),
       vencimento: iso_(q.vencimento),
       progPagto: progIso,
       dias: dias,
@@ -865,7 +861,6 @@ function processarRelatorio_(data, hojeIso, feriadosExtras, opcoes) {
     ordem: ordemHistorico ? 'historico' : 'relatorio',
     nomeColunaReq: txt_(data[headerRow][col.req]),
     rotuloTitulo: layout.rotuloTitulo,
-    temAlteracao: col.dataAlteracao !== undefined && col.dataAlteracao !== -1,
     arquivo: mapa.arquivo.map(function (a) { return { nome: a.nome, tipo: a.tipo }; }),
     hoje: hojeIso,
     faixas: CONFIG.FAIXAS.map(function (f) { return { id: f.id, rotulo: f.rotulo, ate: f.ate === Infinity ? null : f.ate }; })

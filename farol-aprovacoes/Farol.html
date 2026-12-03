@@ -655,8 +655,7 @@
       { k: 'faltam', t: 'Etapa' },
       { k: 'valor', t: 'Valor', r: true },
       { k: 'progPagto', t: 'Prog. pagto' },
-      { k: 'dataCriacao', t: 'Criação' },
-      { k: 'dataAlteracao', t: 'Alteração', so: 'temAlteracao' }
+      { k: 'dataMovimentacao', t: 'Movimentação' }
     ];
 
     function ordenar(lista) {
@@ -757,8 +756,7 @@
           '<td>' + celEtapa(r) + '</td>' +
           '<td class="r num" style="font-weight:600;white-space:nowrap">' + brl(r.valor) + '</td>' +
           '<td class="num">' + data(r.progPagto) + '</td>' +
-          '<td class="num">' + celDataHora(r.dataCriacao) + '</td>' +
-          (D.temAlteracao ? '<td class="num">' + celDataHora(r.dataAlteracao) + '</td>' : '') +
+          '<td class="num">' + celDataHora(r.dataMovimentacao) + '</td>' +
           '</tr>' + (aberta ? '<tr class="det"><td colspan="' + cols.length + '">' + detalhe(r) + '</td></tr>' : '');
       }).join('');
       area.innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
@@ -812,15 +810,15 @@
     function exportarLista() {
       var lista = ordenar(filtradas(false));
       var cab = [(D && D.nomeColunaReq) || 'Número Req. Pagto', 'Cd.Empresa', 'Fornecedor', 'CNPJ/CPF', 'Setor', 'Centro de Custo', 'Com quem está', 'Cargo', 'Faltam aprovar',
-        'Valor', 'Data Requisição', 'Data Prog.Pagto.', 'Dias úteis', 'Farol', 'Requisitante', 'Data de Criação', 'Data de Alteração'];
+        'Valor', 'Data Requisição', 'Data Prog.Pagto.', 'Dias úteis', 'Farol', 'Requisitante', 'Data Movimentação'];
       var linhas = lista.map(function (r) {
         return [numSeDer(r.id), r.empresa, r._fornNome, r._fornDoc, r._setor, r._centros.join(' | '), r.aprovadorAtual, r.cargoAtual, r.faltam,
           r.valor, isoParaData(r.dataRequisicao), isoParaData(r.progPagto), r.dias, FAIXA_ROT[r.faixa] || '', r.requisitante,
-          isoParaDataHora(r.dataCriacao), isoParaDataHora(r.dataAlteracao)];
+          isoParaDataHora(r.dataMovimentacao)];
       });
       gerarXlsx('Farol_' + rotulo + '_' + (D ? D.hoje : '') + '.xlsx', cab, linhas,
-        [11, 11, 44, 18, 30, 40, 26, 30, 14, 16, 12, 12, 11, 20, 26, 17, 17],
-        { 9: '#,##0.00', 10: 'dd/mm/yyyy', 11: 'dd/mm/yyyy', 15: 'dd/mm/yyyy hh:mm', 16: 'dd/mm/yyyy hh:mm' });
+        [11, 11, 44, 18, 30, 40, 26, 30, 14, 16, 12, 12, 11, 20, 26, 17],
+        { 9: '#,##0.00', 10: 'dd/mm/yyyy', 11: 'dd/mm/yyyy', 15: 'dd/mm/yyyy hh:mm' });
     }
 
     /* ---------- eventos do painel ---------- */
