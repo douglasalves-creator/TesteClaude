@@ -241,6 +241,29 @@
   .drawer table.lanc.dif td,.drawer table.lanc.dif th{text-align:left; vertical-align:top} .drawer table.lanc.dif td.n,.drawer table.lanc.dif th.n{text-align:right}
   .drawer table.lanc.dif td.dcm{max-width:260px; white-space:normal; color:var(--ink-3); font-size:12px}
   .drawer table.lanc.dif td.dcc{min-width:180px}
+  /* Gráfico de linhas do Desenvolvimento (projeção total por semana, um setor por linha) */
+  .dg-card{padding:16px 18px 10px; position:relative}
+  .dg-cab{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .dg-cab h3{margin:0; font-size:13px; font-weight:700; letter-spacing:.02em}
+  .dg-cab .sub{font-size:12px; color:var(--ink-3)}
+  .dg-cab .r{margin-left:auto; display:flex; gap:8px; align-items:center}
+  .dg-leg{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink-2); margin:2px 0 4px}
+  .dg-leg span{display:inline-flex; align-items:center; gap:6px}
+  .dg-leg i{display:inline-block; width:16px; height:0; border-top:2px solid; border-radius:2px}
+  .dg-svg{display:block; width:100%; overflow:visible}
+  .dg-svg text{font-family:var(--font); font-size:11px; fill:var(--ink-3)}
+  .dg-svg .lb{fill:var(--ink); font-weight:600}
+  .dg-svg .lbv{fill:var(--ink-2)}
+  .dg-tip{position:absolute; pointer-events:none; background:var(--eclipse); color:#fff; border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.5;
+    box-shadow:0 6px 20px rgba(0,0,0,.18); min-width:220px; z-index:5}
+  .dg-tip b{font-weight:700} .dg-tip .t{font-weight:700; margin-bottom:4px}
+  .dg-tip .ln{display:flex; align-items:center; gap:8px} .dg-tip .ln i{width:10px; height:10px; border-radius:50%; display:inline-block}
+  .dg-tip .ln .v{margin-left:auto; font-variant-numeric:tabular-nums} .dg-tip .ln .d{width:92px; text-align:right; font-variant-numeric:tabular-nums}
+  .dg-tip .sobe{color:#7EE2A0} .dg-tip .neg{color:#FF9B8E}
+  .dg-tab{width:100%; border-collapse:collapse; font-size:12px; margin:6px 0 8px}
+  .dg-tab th,.dg-tab td{padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap}
+  .dg-tab th:first-child,.dg-tab td:first-child{text-align:left}
+  .dg-tab tr.hl td{background:var(--aurora-soft)}
   /* Aba GA */
   .ga-anos{display:flex; align-items:center; gap:10px; margin:6px 0 14px; flex-wrap:wrap}
   .ga-anos-in{display:contents}
@@ -500,6 +523,7 @@
   <!-- Aba Desenvolvimento: projeção da semana anterior × atual por Setor (área) e usina, com o que mudou -->
   <div id="desBody" hidden>
     <div class="card res" id="desResumo"></div>
+    <div class="card mt dg-card" id="desGraf"></div>
     <div class="card mt"><div id="desTree"></div></div>
   </div>
 </main>
@@ -628,18 +652,22 @@ const DEMO_API = DEMO ? (function () {
   // Desenvolvimento: duas semanas de projeção por área, com algumas mudanças entre elas (novo, removido, valor e data).
   const areasDes = [['FUNDIÁRIO', '613 - DES / ALUGUEL PÓS IMPLANTAÇÃO', 'Aluguel da área'], ['CONEXÃO', '606 - DES / CONEXÃO POSTE', 'Conexão do poste'],
     ['MEIO AMBIENTE', '623 - DES / MEDIDAS COMPENSATORIAS', 'Plantio compensatório'], ['DESENVOLVIMENTO', '602 - DES / OVERHEAD OUTROS', 'Despesas da diretoria']];
-  const sA = snaps[snaps.length - 2] || snaps[0], sB = snaps[snaps.length - 1];
+  const hist = snaps.slice(-8), sB = hist[hist.length - 1];
   usinas.slice(0, 18).forEach((u, ui) => areasDes.forEach(([ar, cc, txt], ai) => {
     if ((ui + ai) % 3 === 2) return;
-    const nome = u.split('  -  ')[1], base = ai === 0 ? 2000 + rnd() * 4000 : 300 + rnd() * 3000;
+    const nome = u.split('  -  ')[1], base = ai === 0 ? 2000 + rnd() * 4000 : 300 + rnd() * 3000, tend = (rnd() - 0.5) * 0.04;
     for (let m = M; m <= Math.min(12, M + 6); m++) {
-      const v = cent(base), d = iso(Y + (m > 12 ? 1 : 0), m, 15), forn = ai === 0 ? 'PROPRIETÁRIO ' + (ui + 1) : 'A DEFINIR', cm = txt + ' - ' + nome;
-      L.p_desenvolvimento.push([n++, nome, cc, v, d, sA, ar, forn, cm]);
-      const k = (ui * 7 + ai * 3 + m) % 23;
-      if (k === 0) continue; // removido na semana atual
-      if (k === 1) { L.p_desenvolvimento.push([n++, nome, cc, cent(v * 1.2), d, sB, ar, forn, cm]); continue; } // valor alterado
-      if (k === 2) { L.p_desenvolvimento.push([n++, nome, cc, v, iso(Y, Math.min(12, m + 1), 15), sB, ar, forn, cm]); continue; } // data alterada
-      L.p_desenvolvimento.push([n++, nome, cc, v, d, sB, ar, forn, cm]);
+      const d = iso(Y, m, 15), forn = ai === 0 ? 'PROPRIETÁRIO ' + (ui + 1) : 'A DEFINIR', cm = txt + ' - ' + nome;
+      hist.forEach((sn, w) => {
+        const v = cent(base * (1 + tend * (w - hist.length + 2)));
+        if (sn !== sB) { L.p_desenvolvimento.push([n++, nome, cc, v, d, sn, ar, forn, cm]); return; }
+        const v0 = cent(base * (1 + tend * (w - hist.length + 1)));
+        const k = (ui * 7 + ai * 3 + m) % 23;
+        if (k === 0) return; // removido na semana atual
+        if (k === 1) { L.p_desenvolvimento.push([n++, nome, cc, cent(v0 * 1.2), d, sn, ar, forn, cm]); return; } // valor alterado
+        if (k === 2) { L.p_desenvolvimento.push([n++, nome, cc, v0, iso(Y, Math.min(12, m + 1), 15), sn, ar, forn, cm]); return; } // data alterada
+        L.p_desenvolvimento.push([n++, nome, cc, v0, d, sn, ar, forn, cm]);
+      });
     }
     if ((ui + ai) % 7 === 0) L.p_desenvolvimento.push([n++, nome, cc, cent(500 + rnd() * 2000), iso(Y, Math.min(12, M + 1), 20), sB, ar, 'A DEFINIR', 'Novo pagamento - ' + nome]);
   }));
@@ -1247,9 +1275,112 @@ function renderDES() {
     item('Projeção anterior · ' + dd(S.f.ant), brl2(T.pa)) + item('Projeção atual · ' + dd(S.f.atu), brl2(T.pt)) +
     item('Δ semana (anterior − atual)', deltaSem(d) + (Math.abs(d) < 0.005 ? '' : ' <small class="' + (d > 0 ? 'sobe' : 'neg') + '">(' + (p === null ? 'novo' : pct(Math.abs(p))) + ')</small>')) +
     item('Alterações', T.n ? '<button type="button" class="difbtn" data-desdif="|">' + T.n.toLocaleString('pt-BR') + ' →</button>' : '0');
+  renderGraficoDES();
   renderTabelaDES();
   if (S.drawer && S.drawer.des) renderDrawerDES();
 }
+/* -------- Gráfico: projeção total por semana, uma linha por setor -------- */
+/* Cores fixas por setor (a cor segue o setor, nunca a posição). Paleta validada (CVD/visão normal) para linhas. */
+const DG_CORES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const DG_ORDEM = ['fundiario', 'conexao', 'meio ambiente', 'desenvolvimento'];
+function dgCor(k) {
+  const i = DG_ORDEM.indexOf(k);
+  if (i !== -1) return DG_CORES[i];
+  const outros = Object.keys(S.aNome).filter((x) => DG_ORDEM.indexOf(x) === -1).sort();
+  return DG_CORES[(DG_ORDEM.length + outros.indexOf(k)) % DG_CORES.length];
+}
+/** Totais por setor em cada Data do Fluxo (todo o histórico), respeitando o filtro de usinas. */
+function serieDES() {
+  const passa = S.f.us.size ? (r) => S.f.us.has(r._u) : () => true;
+  const ds = S.snaps, idx = {}; ds.forEach((d, i) => { idx[d] = i; });
+  const M = {};
+  S.desRows.forEach((r) => { if (!(r.dataFluxo in idx) || !passa(r)) return; (M[r._a] = M[r._a] || ds.map(() => 0))[idx[r.dataFluxo]] += r.valor || 0; });
+  const ks = Object.keys(M).sort((a, b) => M[b][ds.length - 1] - M[a][ds.length - 1]);
+  return { ds, series: ks.map((k) => ({ k, nome: S.aNome[k], cor: dgCor(k), v: M[k] })) };
+}
+function abrevBR(v) {
+  const a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e6) return s + (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: a >= 1e7 ? 1 : 2 }) + ' mi';
+  if (a >= 1e3) return s + (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil';
+  return s + a.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+}
+function renderGraficoDES() {
+  const box = $('#desGraf'), G = serieDES(), ds = G.ds, modo = S.dgModo || 'rs';
+  const cab = '<div class="dg-cab"><h3>Projeção total por semana</h3><span class="sub">' +
+    (modo === 'pct' ? 'variação % de cada setor desde ' + (ds[0] ? dt(ds[0]).slice(0, 5) : '—') : 'R$ · um setor por linha') + (S.f.us.size ? ' · usinas filtradas' : '') + '</span>' +
+    '<div class="r"><div class="segm"><button type="button" data-dgm="rs"' + (modo === 'rs' ? ' class="on"' : '') + '>R$</button><button type="button" data-dgm="pct"' + (modo === 'pct' ? ' class="on"' : '') + '>Variação %</button>' +
+    '<button type="button" data-dgm="tab"' + (modo === 'tab' ? ' class="on"' : '') + '>Tabela</button></div></div></div>';
+  const leg = '<div class="dg-leg">' + G.series.map((x) => '<span><i style="border-color:' + x.cor + '"></i>' + esc(x.nome) + '</span>').join('') + '</div>';
+  if (ds.length < 2 || !G.series.length) { box.innerHTML = cab + '<p class="muted" style="margin:8px 0 12px">O gráfico aparece quando houver pelo menos duas Datas do Fluxo.</p>'; return; }
+  const iA = ds.indexOf(S.f.ant), iB = ds.indexOf(S.f.atu);
+  if (modo === 'tab') {
+    let t = '<div style="overflow-x:auto"><table class="dg-tab"><thead><tr><th>Data do Fluxo</th>' + G.series.map((x) => '<th>' + esc(x.nome) + '</th>').join('') + '<th>Total</th></tr></thead><tbody>';
+    ds.forEach((d, i) => { const tot = G.series.reduce((s2, x) => s2 + x.v[i], 0);
+      t += '<tr' + (i === iA || i === iB ? ' class="hl"' : '') + '><td>' + dt(d) + '</td>' + G.series.map((x) => '<td>' + num(x.v[i]) + '</td>').join('') + '<td><b>' + num(tot) + '</b></td></tr>'; });
+    box.innerHTML = cab + t + '</tbody></table></div>'; return;
+  }
+  // Valores no eixo: R$ ou variação % desde a primeira semana (todos no mesmo eixo).
+  const val = (x, i) => (modo === 'pct' ? (Math.abs(x.v[0]) < 0.005 ? 0 : (x.v[i] / x.v[0] - 1) * 100) : x.v[i]);
+  const W = Math.max(520, Math.round(box.clientWidth - 36)), H = 300, padL = 64, padR = 210, padT = 16, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  let lo = Infinity, hi = -Infinity;
+  G.series.forEach((x) => ds.forEach((d, i) => { const v = val(x, i); lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+  if (modo === 'rs') lo = Math.min(0, lo);
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  // Escala "redonda"
+  const passo = (() => { const bruto = (hi - lo) / 4, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p10; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p10; })();
+  lo = Math.floor(lo / passo) * passo; hi = Math.ceil(hi / passo) * passo;
+  const X = (i) => padL + (ds.length === 1 ? iw / 2 : (i / (ds.length - 1)) * iw), Y = (v) => padT + ih - ((v - lo) / (hi - lo)) * ih;
+  const fy = (v) => (modo === 'pct' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : abrevBR(v));
+  let g = '';
+  // Destaque das duas semanas comparadas (anterior × atual)
+  if (iA !== -1 && iB !== -1 && ds.length > 2) { // com só duas semanas, todo o gráfico já é o destaque
+    const x0 = Math.min(X(iA), X(iB)), x1 = Math.max(X(iA), X(iB));
+    g += '<rect x="' + (x0 - 14) + '" y="' + padT + '" width="' + (x1 - x0 + 28) + '" height="' + ih + '" rx="8" fill="#FDEBDF" opacity=".7"/>';
+  }
+  for (let v = lo; v <= hi + passo / 2; v += passo) g += '<line x1="' + padL + '" x2="' + (padL + iw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#EEEEEE" stroke-width="1"/><text x="' + (padL - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fy(v) + '</text>';
+  const cada = Math.max(1, Math.ceil(ds.length / Math.max(2, Math.floor(iw / 56))));
+  ds.forEach((d, i) => { if (i % cada === 0 || i === ds.length - 1 || i === iA || i === iB) g += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle"' + (i === iA || i === iB ? ' class="lb"' : '') + '>' + dt(d).slice(0, 5) + '</text>'; });
+  G.series.forEach((x) => {
+    g += '<polyline fill="none" stroke="' + x.cor + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + ds.map((d, i) => X(i) + ',' + Y(val(x, i))).join(' ') + '"/>';
+    ds.forEach((d, i) => { const dest = i === iA || i === iB; g += '<circle cx="' + X(i) + '" cy="' + Y(val(x, i)) + '" r="' + (dest ? 5 : 3.5) + '" fill="' + x.cor + '" stroke="#fff" stroke-width="2"/>'; });
+  });
+  // Rótulos diretos no fim de cada linha (nome + valor da semana atual), afastados para não encostar, com fio-guia.
+  const ult = iB !== -1 ? iB : ds.length - 1, xe = padL + iw;
+  const labs = G.series.map((x) => ({ x, y0: Y(val(x, ult)), y: Y(val(x, ult)) })).sort((a, b) => a.y0 - b.y0);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 30) labs[i].y = labs[i - 1].y + 30;
+  if (labs.length && labs[labs.length - 1].y > padT + ih) labs[labs.length - 1].y = padT + ih; // só os de baixo sobem
+  for (let i = labs.length - 2; i >= 0; i--) if (labs[i + 1].y - labs[i].y < 30) labs[i].y = labs[i + 1].y - 30;
+  labs.forEach((l) => {
+    const lx = xe + 18;
+    g += '<path d="M' + (X(ult) + 6) + ',' + l.y0 + ' L' + (lx - 4) + ',' + l.y + '" stroke="' + l.x.cor + '" stroke-width="1" fill="none" opacity=".6"/>' +
+      '<text x="' + lx + '" y="' + (l.y - 2) + '" class="lb">' + esc(l.x.nome) + '</text>' +
+      '<text x="' + lx + '" y="' + (l.y + 12) + '" class="lbv">' + (modo === 'pct' ? fy(val(l.x, ult)) + ' · ' : '') + brl2(l.x.v[ult]) + '</text>';
+  });
+  g += '<line id="dgCross" x1="0" x2="0" y1="' + padT + '" y2="' + (padT + ih) + '" stroke="#80868C" stroke-width="1" opacity="0"/>' +
+    '<rect id="dgHit" x="' + (padL - 20) + '" y="' + padT + '" width="' + (iw + 40) + '" height="' + ih + '" fill="transparent"/>';
+  box.innerHTML = cab + leg + '<svg class="dg-svg" viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="Projeção total por semana, um setor por linha">' + g + '</svg><div class="dg-tip" id="dgTip" hidden></div>';
+  // Passar o mouse: linha vertical na semana mais próxima e caixinha com os valores e o desvio para a semana anterior.
+  const svg = box.querySelector('svg'), tip = $('#dgTip'), cross = $('#dgCross');
+  const mover = (ev) => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * (W / r.width);
+    let i = Math.round(((mx - padL) / iw) * (ds.length - 1)); i = Math.max(0, Math.min(ds.length - 1, i));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', '1');
+    const tot = G.series.reduce((s2, x) => s2 + x.v[i], 0), totA = i > 0 ? G.series.reduce((s2, x) => s2 + x.v[i - 1], 0) : null;
+    const dlt = (a, b) => { if (b === null) return ''; const d = b - a; if (Math.abs(d) < 0.005) return '<span>0,00</span>'; return '<span class="' + (d > 0 ? 'sobe' : 'neg') + '">' + (d > 0 ? '▼ ' : '▲ ') + abrevBR(Math.abs(d)) + '</span>'; };
+    tip.innerHTML = '<div class="t">Fluxo de ' + dt(ds[i]) + (i === iA ? ' · anterior' : i === iB ? ' · atual' : '') + '</div>' +
+      G.series.map((x) => '<div class="ln"><i style="background:' + x.cor + '"></i>' + esc(x.nome) + '<span class="v">' + brl2(x.v[i]) + '</span><span class="d">' + dlt(x.v[i], i > 0 ? x.v[i - 1] : null) + '</span></div>').join('') +
+      '<div class="ln" style="margin-top:4px;border-top:1px solid rgba(255,255,255,.2);padding-top:4px"><b>Total</b><span class="v"><b>' + brl2(tot) + '</b></span><span class="d">' + dlt(tot, totA) + '</span></div>' +
+      (i > 0 ? '<div style="opacity:.7;font-size:11px;margin-top:4px">Δ = semana anterior − esta (▼ caiu · ▲ subiu)</div>' : '');
+    tip.hidden = false;
+    const bx = box.getBoundingClientRect(), px = ev.clientX - bx.left, w = tip.offsetWidth;
+    tip.style.left = (px + 16 + w > bx.width ? px - w - 16 : px + 16) + 'px';
+    tip.style.top = Math.max(8, ev.clientY - bx.top - tip.offsetHeight / 2) + 'px';
+  };
+  const sair = () => { tip.hidden = true; cross.setAttribute('opacity', '0'); };
+  const hit = $('#dgHit'); hit.addEventListener('mousemove', mover); hit.addEventListener('mouseleave', sair);
+}
+window.addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { if (S.d && S.setor && S.setor.modo === 'des') renderGraficoDES(); }, 150); }; })());
 function celDES(m, a, u) {
   const d = m.pa - m.pt, p = Math.abs(m.pa) < 0.005 ? null : d / Math.abs(m.pa);
   const delta = duplo(deltaSem(d), Math.abs(d) < 0.005 ? '' : '<span class="' + (d > 0 ? 'sobe' : 'neg') + '">(' + (p === null ? 'novo' : pct(Math.abs(p))) + ')</span>');
@@ -1893,6 +2024,8 @@ document.addEventListener('click', (e) => {
   if (del) { const [aba, l] = del.dataset.del.split('|'); const r = acharLinha(aba, l); if (r) excluir(aba, r); return; }
   const nv = t.closest('[data-novo]');
   if (nv) { e.preventDefault(); abrirEditor(nv.dataset.novo, null, novoPreset(S.drawer && S.drawer.ck)); return; }
+  const dgm = t.closest('[data-dgm]');
+  if (dgm) { S.dgModo = dgm.dataset.dgm; renderGraficoDES(); return; }
   const dd = t.closest('[data-desdif]');
   if (dd) { e.stopPropagation(); const [a, u] = dd.dataset.desdif.split('|'); abrirDES(a, u); return; }
   const da = t.closest('tr[data-desa]');

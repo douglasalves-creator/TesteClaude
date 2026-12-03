@@ -68,7 +68,11 @@ No topo há uma aba por setor: **Supply**, **Projetos**, **EP**, **GA** e **Dese
 2. **Projeção anterior** e **Projeção atual**: datas da coluna "Data do Fluxo" (a atual é a mais recente até hoje; a anterior, a de antes).
 3. Filtro de usinas opcional (lista da coluna **Projeto**, sem o código). Sem usina marcada, mostra todas.
 4. Faixa de resumo: Projeção anterior, Projeção atual, **Δ semana (anterior − atual)** com o % e o número de **Alterações**.
-5. Tabela: uma linha por **Setor** (coluna Setor da aba: Fundiário, Conexão, Meio Ambiente, Desenvolvimento). Clique para abrir as
+5. **Gráfico "Projeção total por semana"**: uma linha por setor com o total de cada Data do Fluxo (todo o histórico); as duas
+   semanas comparadas ficam destacadas (faixa laranja e pontos maiores). Passando o mouse, aparecem os valores daquela semana e o
+   Δ para a semana anterior (▼ caiu, ▲ subiu). Botões: **R$** (valores), **Variação %** (todos os setores desde a primeira semana,
+   bom para ver os desvios dos setores menores) e **Tabela** (os números de cada semana). Segue o filtro de usinas.
+   Tabela: uma linha por **Setor** (coluna Setor da aba: Fundiário, Conexão, Meio Ambiente, Desenvolvimento). Clique para abrir as
    usinas daquele setor, cada uma com o total da semana anterior × atual. Colunas: Projeção anterior · Projeção atual ·
    Δ semana (▼ verde = caiu, ▲ vermelho = subiu, com o %) · **O que mudou**.
 6. **O que mudou** (clique no número de alterações, no setor, na usina ou no total): compara as duas semanas linha a linha
