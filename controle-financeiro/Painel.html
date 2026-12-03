@@ -685,11 +685,11 @@ const DEMO_API = DEMO ? (function () {
   const obj = (id, l) => { const o = { _r: l[0] }; C[id].forEach((c, j) => { o[c[0]] = l[j + 1]; }); return o; };
   return {
     carregarDados: () => ({
-      geradoEm: agora(), usuario: '', planilha: 'Demonstração', urlPlanilha: '#', acesso: { tudo: true, setores: ['Supply', 'Projetos', 'EP', 'GA', 'Desenvolvimento'] },
+      geradoEm: agora(), usuario: '', planilha: 'Demonstração', urlPlanilha: '#', acesso: { tudo: true, setores: ['Supply', 'EP', 'GA', 'Desenvolvimento'] },
       usinas: Object.fromEntries(usinas.map((u) => [cod(u), u])),
       setores: [{ nome: 'Supply', id: 'p_supply', pronto: true, ccs: ccSupply.map(cod), ccNomes: Object.fromEntries(ccSupply.map((c) => [cod(c), c])), origemCC: 'setores', edita: true,
         outros: ccOutros.concat(ccGA, ccEP).map(cod), palavras: ['BOP', 'CURVA A', 'SUPPLY', 'SUP', 'LOG', 'LOGISTICA', 'COMPRAS'], orcSetor: ['BOP', 'CURVA A', 'LOGISTICA'] },
-        { nome: 'Projetos', id: '', pronto: false, ccs: [], edita: false }, { nome: 'EP', id: 'p_ep', pronto: true, semFluxo: true, ccs: ccEP.map(cod), ccNomes: Object.fromEntries(ccEP.map((c) => [cod(c), c])), edita: true }, { nome: 'GA', id: '', pronto: true, modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO', ccs: ccGA.map(cod), ccNomes: Object.fromEntries(ccGA.map((c) => [cod(c), c])), edita: false },
+        { nome: 'EP', id: 'p_ep', pronto: true, semFluxo: true, ccs: ccEP.map(cod), ccNomes: Object.fromEntries(ccEP.map((c) => [cod(c), c])), edita: true }, { nome: 'GA', id: '', pronto: true, modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO', ccs: ccGA.map(cod), ccNomes: Object.fromEntries(ccGA.map((c) => [cod(c), c])), edita: false },
         { nome: 'Desenvolvimento', id: 'p_desenvolvimento', pronto: true, modo: 'des', ccs: [], edita: false }],
       abas: { orc: aba('orc', 'Orçamento', false), real: aba('real', 'Realizado Controladoria', false), p_supply: aba('p_supply', 'Projeções - Supply', false, 'Supply'), p_ep: aba('p_ep', 'Projeções - Engenharia', true, 'EP'), p_desenvolvimento: aba('p_desenvolvimento', 'Projeções - Desenvolvimento', false, 'Desenvolvimento') },
       comentarios: COMENT

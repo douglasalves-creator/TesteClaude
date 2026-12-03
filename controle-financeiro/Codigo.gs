@@ -1,7 +1,7 @@
 /**
  * CONTROLE FINANCEIRO — Orçado × Projeções × Realizado, por Setor, Usina e Centro de Custo
  *
- * Cada setor tem uma aba no topo do painel (Supply, Projetos, EP e GA).
+ * Cada setor tem uma aba no topo do painel (Supply, EP, GA e Desenvolvimento).
  * Fontes de dados:
  *   - Orçamento                    → ORÇADO     (cabeçalho na linha 1)
  *   - Projeções - <Setor>          → PROJEÇÃO ANTERIOR e PROJEÇÃO ATUAL (por "Data do Fluxo")
@@ -41,7 +41,6 @@ const CONFIG = {
     // orcSetor: no Orçamento, também entra se a coluna SETOR tiver uma delas.
     // editavel: false = as projeções deste setor não podem ser alteradas pelo painel (só consulta).
     { nome: 'Supply', projecoes: 'Projeções - Supply', editavel: false, palavras: ['BOP', 'CURVA A', 'SUPPLY', 'SUP', 'LOG', 'LOGISTICA', 'COMPRAS'], orcSetor: ['BOP', 'CURVA A', 'LOGISTICA'] },
-    { nome: 'Projetos', projecoes: '' },
     // EP (Engenharia do Proprietário): igual ao Supply, mas com uma projeção só (a aba não tem "Data do Fluxo").
     //  - Projeções: aba "Projeções - Engenharia", só as linhas com Setor = EP (Setor Corrigido, se preenchido, vale mais);
     //  - Orçamento e Realizado: pelos centros de custo de EP da aba Setores / CCs.

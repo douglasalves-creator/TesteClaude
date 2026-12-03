@@ -46,7 +46,7 @@ Cada pessoa vê só as abas de setor liberadas para ela. O que ela não pode ver
 
 1. Menu **Controle Financeiro → Criar abas de acesso** (se ainda não existirem):
    - **Setores / CCs**: uma linha por centro de custo → `Setor | Código | Centro de Custo`.
-     Os setores são **Supply**, **Projetos**, **EP** e **GA**. É essa lista que define quais centros de custo do
+     Os setores são **Supply**, **EP**, **GA** e **Desenvolvimento**. É essa lista que define quais centros de custo do
      **Orçamento**, das **Projeções** e do **Realizado Controladoria** entram em cada aba do painel.
      (Se um setor não tiver nenhum centro de custo aqui, o painel usa os que aparecem na aba de Projeções dele.)
    - **Acessos**: uma linha por pessoa e setor → `E-mail | Setor | Edita`. O setor **TODOS** libera todas as abas.
@@ -60,7 +60,7 @@ Enquanto a aba **Acessos** não existir, todos veem todas as abas e só os e-mai
 
 ## 4. O que o painel faz
 
-No topo há uma aba por setor: **Supply**, **Projetos**, **EP**, **GA** e **Desenvolvimento** (Projetos ainda em construção).
+No topo há uma aba por setor: **Supply**, **EP**, **GA** e **Desenvolvimento**.
 
 **Desenvolvimento** (projeção da semana anterior × atual)
 1. Fonte: só a aba **Projeções - Desenvolvimento** (colunas Data programada de pgto, Fornecedor, Valor, Comentário, Projeto,
