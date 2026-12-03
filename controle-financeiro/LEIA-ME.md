@@ -60,6 +60,14 @@ Enquanto a aba **Acessos** não existir, todos veem todas as abas e só os e-mai
 
 ## 4. O que o painel faz
 
+**Painel de entrada:** ao abrir o link, aparece um quadro para cada setor (**Supply**, **EP**, **GA** e **Desenvolvimento**).
+- Os setores liberados para a pessoa mostram "Abrir →"; os outros aparecem apagados, com cadeado e "Sem acesso".
+- Clicando num setor liberado, ele abre. Clicando num sem acesso, o painel avisa: "Você não tem acesso ao módulo X.
+  Módulos liberados para você: …" e continua na entrada, com os liberados em destaque.
+- Quem não tem nenhum setor liberado vê todos com cadeado e o aviso para pedir a liberação.
+- Dentro de um setor, as abas no topo trocam entre os setores liberados, e o botão **Início** volta para o painel de entrada.
+- O que a pessoa não pode ver continua sem chegar ao navegador (o painel de entrada só recebe o nome dos setores).
+
 No topo há uma aba por setor: **Supply**, **EP**, **GA** e **Desenvolvimento**.
 
 **Desenvolvimento** (projeção da semana anterior × atual)

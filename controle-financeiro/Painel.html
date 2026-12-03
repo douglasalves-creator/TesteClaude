@@ -231,6 +231,21 @@
   .com-us{display:flex; flex-direction:column; gap:6px}
   .fld .com-us label{flex-direction:row; align-items:center; gap:8px; font-size:12.5px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:500; display:flex}
   .fld .com-us input{width:16px; height:16px; margin:0; accent-color:var(--aurora)}
+  /* Painel de entrada */
+  .entrada{max-width:1100px; margin:48px auto 24px; text-align:center}
+  .entrada h2{font-size:22px; margin:0 0 6px}
+  .ent-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-top:24px}
+  .ent-card{background:var(--branco); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; text-align:left; display:flex; flex-direction:column; gap:8px;
+    cursor:pointer; font:inherit; color:inherit; transition:transform .12s, box-shadow .12s, border-color .12s}
+  .ent-card:hover{border-color:var(--aurora); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.06)}
+  .ent-card b{font-size:16px}
+  .ent-ic{width:42px; height:42px; border-radius:12px; background:var(--aurora-soft); color:var(--aurora); display:grid; place-items:center; font-weight:700; font-size:16px}
+  .ent-d{font-size:12.5px; color:var(--ink-2); line-height:1.45}
+  .ent-st{margin-top:auto; padding-top:8px; font-size:12px; font-weight:600; color:var(--aurora); display:inline-flex; align-items:center; gap:6px}
+  .ent-card.bloq{background:#FAFAFA} .ent-card.bloq .ent-ic{background:#EEEEEE; color:var(--ink-3)} .ent-card.bloq b,.ent-card.bloq .ent-d{color:var(--ink-3)}
+  .ent-card.bloq .ent-st{color:var(--ink-3)} .ent-card.bloq:hover{border-color:var(--nevoa); transform:none; box-shadow:none}
+  .ent-card.pisca{box-shadow:0 0 0 3px rgba(236,110,45,.35); border-color:var(--aurora)}
+  .ent-msg{background:#FDECEA; border:1px solid #F5C6C0; color:#7A2318; border-radius:12px; padding:12px 16px; margin:18px auto 0; max-width:760px; text-align:left; font-size:13px}
   /* Aba Desenvolvimento */
   .tb-g.des td.dif,.tb-g.des th.dif{text-align:center}
   .difbtn{border:0; background:none; color:var(--aurora); font:inherit; font-weight:600; cursor:pointer; padding:2px 4px; white-space:nowrap}
@@ -472,6 +487,7 @@
   <div class="top-in" style="max-width:2200px; margin:0 auto; padding-inline:32px">
     <h1>Controle Financeiro</h1>
     <div class="top-r">
+      <button id="btnInicio" type="button" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
       <span class="stamp" id="stamp"></span>
       <a id="lnkPlan" href="#" target="_blank" rel="noopener">Planilha</a>
       <button id="btnAtualizar" type="button"><svg class="ico" id="icoAtualizar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</button>
@@ -504,6 +520,14 @@
 
 <main class="wrap" id="main">
   <div class="state" id="loading"><div class="loader"></div><h3>Lendo a planilha…</h3></div>
+
+  <!-- Painel de entrada: a pessoa escolhe o setor; só abre os que ela tem acesso -->
+  <section class="entrada" id="entrada" hidden>
+    <h2>Escolha o setor</h2>
+    <p class="muted">Clique no setor que você quer visualizar.</p>
+    <div class="ent-msg" id="entMsg" role="alert" hidden></div>
+    <div class="ent-grid" id="entGrid"></div>
+  </section>
 
   <div class="obra" id="obra" hidden><div class="ic">…</div><h3 id="obraT">Em construção</h3><p>Esta aba ainda está sendo montada.</p></div>
 
@@ -556,7 +580,7 @@
 /* Estado                                                               */
 /* =================================================================== */
 const S = {
-  d: null, rows: { orc: [], real: [] }, proj: {}, setor: null, snapSetor: {},
+  d: null, naEntrada: true, semAcesso: null, rows: { orc: [], real: [] }, proj: {}, setor: null, snapSetor: {},
   f: { us: new Set(), ant: '', atu: '' },
   sort: { k: 'risco', dir: 1 }, qTree: '', qUs: '', drawer: null, dwAbertos: new Set(['pt']), ccSel: new Set(), filtroM: null, grp: '', grpFechado: new Set(), gaAno: 'tot', gaAbertos: new Set(), desAbertos: new Set()
 };
@@ -732,11 +756,15 @@ function decodificar(aba) {
 }
 function receber(d) {
   if (d.semAcesso) {
-    $('#loading').style.display = '';
-    $('#loading').innerHTML = '<h3>Acesso não liberado</h3><p>O e-mail <b>' + esc(d.usuario || '(não identificado)') +
-      '</b> não tem nenhum setor liberado neste painel. Peça a liberação ao responsável pelo Controle Financeiro.</p>';
+    // Nenhum setor liberado: o painel de entrada mostra todos bloqueados e o aviso.
+    S.d = null; S.semAcesso = d;
+    $('#loading').style.display = 'none';
+    $('#stamp').textContent = 'Atualizado em ' + d.geradoEm;
+    $('#lnkPlan').hidden = true;
+    mostrarEntrada();
     return;
   }
+  S.semAcesso = null;
   S.d = d;
   S.coment = d.comentarios || [];
   DESC.u = {}; DESC.cc = {};
@@ -761,6 +789,56 @@ function receber(d) {
   S.setor = atual || d.setores.find((s) => s.pronto) || d.setores[0];
   $('#mods').innerHTML = d.setores.map((s) => '<button type="button" data-setor="' + esc(s.nome) + '"' + (s === S.setor ? ' class="on"' : '') + '>' +
     esc(s.nome) + (s.pronto ? '' : '<span class="soon">em breve</span>') + '</button>').join('');
+  if (S.naEntrada) { mostrarEntrada(); return; } // primeira abertura: começa pelo painel de entrada
+  prepararSetor();
+  render();
+}
+
+/* =================================================================== */
+/* Painel de entrada: escolher o setor                                  */
+/* =================================================================== */
+const DESC_SETOR = {
+  'Supply': 'Orçado, projeção e realizado por centro de custo, com a comparação semanal das projeções.',
+  'EP': 'Engenharia do Proprietário: orçado, projeção e realizado por centro de custo.',
+  'GA': 'Gestão de Ativo: orçado × realizado por centro de custo e usina, por ano.',
+  'Desenvolvimento': 'Projeção semana a semana por setor (Fundiário, Conexão, Meio Ambiente…) e o que mudou.'
+};
+const IC_CADEADO = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function setoresLiberados() { return S.d ? S.d.setores.map((s) => s.nome) : []; }
+function mostrarEntrada(msg) {
+  S.naEntrada = true;
+  if (S.drawer) fecharDrawer();
+  ['#filtros', '#obra', '#pick', '#resumoBody', '#gaBody', '#desBody', '#mods', '#btnInicio'].forEach((q) => { $(q).hidden = true; });
+  $('#avisos').innerHTML = '';
+  $('#entrada').hidden = false;
+  const d = S.d || S.semAcesso || {}, ok = new Set(setoresLiberados());
+  const todos = d.todosSetores || setoresLiberados();
+  $('#entGrid').innerHTML = todos.map((nome) => {
+    const lib = ok.has(nome);
+    return '<button type="button" class="ent-card' + (lib ? '' : ' bloq') + '" data-ent="' + esc(nome) + '"><span class="ent-ic">' + esc(nome.charAt(0)) + '</span>' +
+      '<b>' + esc(nome) + '</b><span class="ent-d">' + esc(DESC_SETOR[nome] || '') + '</span>' +
+      '<span class="ent-st">' + (lib ? 'Abrir →' : IC_CADEADO + 'Sem acesso') + '</span></button>';
+  }).join('');
+  const m = $('#entMsg');
+  if (S.semAcesso && !msg) msg = 'O e-mail <b>' + esc(S.semAcesso.usuario || '(não identificado)') + '</b> não tem nenhum módulo liberado neste painel. Peça a liberação ao responsável pelo Controle Financeiro.';
+  m.hidden = !msg; m.innerHTML = msg || '';
+  window.scrollTo(0, 0);
+}
+function entrar(nome) {
+  const lib = setoresLiberados(), st = S.d && S.d.setores.find((s) => s.nome === nome);
+  if (!st) {
+    // Sem acesso: avisa quais módulos a pessoa pode ver e continua no painel de entrada.
+    mostrarEntrada('Você não tem acesso ao módulo <b>' + esc(nome) + '</b>.' + (lib.length
+      ? ' Módulos liberados para você: <b>' + lib.map(esc).join(', ') + '</b>. Selecione um deles abaixo.'
+      : (S.semAcesso ? ' O seu e-mail não tem nenhum módulo liberado. Peça a liberação ao responsável pelo Controle Financeiro.' : '')));
+    document.querySelectorAll('.ent-card:not(.bloq)').forEach((c) => c.classList.add('pisca'));
+    return;
+  }
+  S.naEntrada = false;
+  S.setor = st;
+  $('#entrada').hidden = true; $('#mods').hidden = false; $('#btnInicio').hidden = false;
+  document.querySelectorAll('#mods button').forEach((x) => x.classList.toggle('on', x.dataset.setor === nome));
+  S.filtroM = null;
   prepararSetor();
   render();
 }
@@ -1030,7 +1108,7 @@ function celulas(m, cols, k) {
 }
 
 function render() {
-  if (!S.d) return;
+  if (!S.d || S.naEntrada) return;
   $('#gaBody').hidden = true; $('#desBody').hidden = true;
   if (S.setor.modo === 'ga') { renderGA(); return; }
   if (S.setor.modo === 'des') { renderDES(); return; }
@@ -1982,6 +2060,8 @@ $('#tags').addEventListener('click', (e) => { const b = e.target.closest('[data-
 $('#fAnt').addEventListener('change', (e) => { S.f.ant = e.target.value; guardarSnaps(); render(); });
 $('#fAtu').addEventListener('change', (e) => { S.f.atu = e.target.value; guardarSnaps(); render(); });
 $('#btnAtualizar').addEventListener('click', () => atualizar());
+$('#btnInicio').addEventListener('click', () => mostrarEntrada());
+$('#entGrid').addEventListener('click', (e) => { const c = e.target.closest('[data-ent]'); if (c) entrar(c.dataset.ent); });
 $('#mods').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-setor]'); if (!b || !S.d) return;
   S.setor = S.d.setores.find((s) => s.nome === b.dataset.setor);

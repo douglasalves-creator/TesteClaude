@@ -752,7 +752,8 @@ function carregarDados(forcar) {
   // Cada pessoa recebe só as abas de setor que pode ver.
   const ac = acesso_(ss, email);
   const meus = CONFIG.SETORES.filter(function (s) { return ac.ver[nk_(s.nome)]; });
-  if (!meus.length) return { semAcesso: true, usuario: email, geradoEm: base.geradoEm };
+  const todosSetores = CONFIG.SETORES.map(function (s) { return s.nome; }); // para o painel de entrada (só os nomes)
+  if (!meus.length) return { semAcesso: true, usuario: email, geradoEm: base.geradoEm, todosSetores: todosSetores };
 
   const porSetor = ccsPorSetor_(ss, base.abas), regras = regrasSetores_(porSetor);
   const setores = meus.map(function (s) {
@@ -779,6 +780,7 @@ function carregarDados(forcar) {
     geradoEm: base.geradoEm,
     usuario: email,
     acesso: { tudo: ac.tudo, setores: setores.map(function (s) { return s.nome; }) },
+    todosSetores: todosSetores,
     setores: setores,
     planilha: ss.getName(),
     urlPlanilha: ac.tudo ? ss.getUrl() : '',
