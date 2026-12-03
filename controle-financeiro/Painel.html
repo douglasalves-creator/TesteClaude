@@ -231,6 +231,16 @@
   .com-us{display:flex; flex-direction:column; gap:6px}
   .fld .com-us label{flex-direction:row; align-items:center; gap:8px; font-size:12.5px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:500; display:flex}
   .fld .com-us input{width:16px; height:16px; margin:0; accent-color:var(--aurora)}
+  /* Aba Desenvolvimento */
+  .tb-g.des td.dif,.tb-g.des th.dif{text-align:center}
+  .difbtn{border:0; background:none; color:var(--aurora); font:inherit; font-weight:600; cursor:pointer; padding:2px 4px; white-space:nowrap}
+  .difbtn:hover{text-decoration:underline}
+  .tp{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap}
+  .tp.novo{background:#FBE3E0; color:#A93226} .tp.rem{background:#E3F2E7; color:#1E6B33} .tp.val{background:#FFF1DC; color:#8A5300}
+  .tp.dat{background:#E6ECF4; color:#0D3459} .tp.dv{background:#F0E6F4; color:#5B2A6E}
+  .drawer table.lanc.dif td,.drawer table.lanc.dif th{text-align:left; vertical-align:top} .drawer table.lanc.dif td.n,.drawer table.lanc.dif th.n{text-align:right}
+  .drawer table.lanc.dif td.dcm{max-width:260px; white-space:normal; color:var(--ink-3); font-size:12px}
+  .drawer table.lanc.dif td.dcc{min-width:180px}
   /* Aba GA */
   .ga-anos{display:flex; align-items:center; gap:10px; margin:6px 0 14px; flex-wrap:wrap}
   .ga-anos-in{display:contents}
@@ -486,6 +496,12 @@
     <div class="card res" id="gaResumo"></div>
     <div class="card mt"><div id="gaTree"></div></div>
   </div>
+
+  <!-- Aba Desenvolvimento: projeção da semana anterior × atual por Setor (área) e usina, com o que mudou -->
+  <div id="desBody" hidden>
+    <div class="card res" id="desResumo"></div>
+    <div class="card mt"><div id="desTree"></div></div>
+  </div>
 </main>
 
 <div class="scrim" id="scrim"></div>
@@ -512,7 +528,7 @@
 const S = {
   d: null, rows: { orc: [], real: [] }, proj: {}, setor: null, snapSetor: {},
   f: { us: new Set(), ant: '', atu: '' },
-  sort: { k: 'risco', dir: 1 }, qTree: '', qUs: '', drawer: null, dwAbertos: new Set(['pt']), ccSel: new Set(), filtroM: null, grp: '', grpFechado: new Set(), gaAno: 'tot', gaAbertos: new Set()
+  sort: { k: 'risco', dir: 1 }, qTree: '', qUs: '', drawer: null, dwAbertos: new Set(['pt']), ccSel: new Set(), filtroM: null, grp: '', grpFechado: new Set(), gaAno: 'tot', gaAbertos: new Set(), desAbertos: new Set()
 };
 const COR = { aurora: '#EC6E2D', cosmos: '#0D3459', grid: '#EEEEEE', ink3: '#80868C' };
 const $ = (s) => document.querySelector(s);
@@ -568,7 +584,9 @@ const DEMO_API = DEMO ? (function () {
   };
   C.p_ep = [['projeto', 'Projeto', 'texto'], ['cc', 'Centro de Custo', 'texto'], ['valor', 'Valor', 'valor'], ['dataProg', 'Data programada de pgto', 'data'],
     ['fornecedor', 'Fornecedor', 'texto'], ['coment', 'Comentário', 'texto'], ['setorProj', 'Setor', 'texto']];
-  const L = { orc: [], real: [], p_supply: [], p_ep: [] };
+  C.p_desenvolvimento = [['projeto', 'Projeto', 'texto'], ['cc', 'Centro de Custo', 'texto'], ['valor', 'Valor', 'valor'], ['dataProg', 'Data programada de pgto', 'data'],
+    ['dataFluxo', 'Data do Fluxo', 'data'], ['area', 'Setor', 'texto'], ['fornecedor', 'Fornecedor', 'texto'], ['coment', 'Comentário', 'texto']];
+  const L = { orc: [], real: [], p_supply: [], p_ep: [], p_desenvolvimento: [] };
   const seg = new Date(hoje); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
   const snaps = [];
   for (let d = new Date(seg); d.getFullYear() === Y; d.setDate(d.getDate() - 7)) snaps.unshift(iso(d.getFullYear(), d.getMonth() + 1, d.getDate()));
@@ -607,6 +625,24 @@ const DEMO_API = DEMO ? (function () {
     for (let m = 1; m < M; m++) L.real.push([n++, iso(Y, m, 6), cent(base * ((ui + ci) % 5 === 0 ? 1.3 : 0.85) * (0.7 + rnd() * 0.5)), cod(u), u.split('  -  ')[1], cod(c), c.split('  -  ')[1], m === M - 1 ? 'Semanal' : 'Acumulado', forn[ci % 6], String(70000 + n), '']);
     for (let m = M; m <= 12; m++) L.p_ep.push([n++, u, c, cent(base * (0.9 + rnd() * 0.3)), iso(Y, m, 7), 'A DEFINIR', '', 'EP']);
   }));
+  // Desenvolvimento: duas semanas de projeção por área, com algumas mudanças entre elas (novo, removido, valor e data).
+  const areasDes = [['FUNDIÁRIO', '613 - DES / ALUGUEL PÓS IMPLANTAÇÃO', 'Aluguel da área'], ['CONEXÃO', '606 - DES / CONEXÃO POSTE', 'Conexão do poste'],
+    ['MEIO AMBIENTE', '623 - DES / MEDIDAS COMPENSATORIAS', 'Plantio compensatório'], ['DESENVOLVIMENTO', '602 - DES / OVERHEAD OUTROS', 'Despesas da diretoria']];
+  const sA = snaps[snaps.length - 2] || snaps[0], sB = snaps[snaps.length - 1];
+  usinas.slice(0, 18).forEach((u, ui) => areasDes.forEach(([ar, cc, txt], ai) => {
+    if ((ui + ai) % 3 === 2) return;
+    const nome = u.split('  -  ')[1], base = ai === 0 ? 2000 + rnd() * 4000 : 300 + rnd() * 3000;
+    for (let m = M; m <= Math.min(12, M + 6); m++) {
+      const v = cent(base), d = iso(Y + (m > 12 ? 1 : 0), m, 15), forn = ai === 0 ? 'PROPRIETÁRIO ' + (ui + 1) : 'A DEFINIR', cm = txt + ' - ' + nome;
+      L.p_desenvolvimento.push([n++, nome, cc, v, d, sA, ar, forn, cm]);
+      const k = (ui * 7 + ai * 3 + m) % 23;
+      if (k === 0) continue; // removido na semana atual
+      if (k === 1) { L.p_desenvolvimento.push([n++, nome, cc, cent(v * 1.2), d, sB, ar, forn, cm]); continue; } // valor alterado
+      if (k === 2) { L.p_desenvolvimento.push([n++, nome, cc, v, iso(Y, Math.min(12, m + 1), 15), sB, ar, forn, cm]); continue; } // data alterada
+      L.p_desenvolvimento.push([n++, nome, cc, v, d, sB, ar, forn, cm]);
+    }
+    if ((ui + ai) % 7 === 0) L.p_desenvolvimento.push([n++, nome, cc, cent(500 + rnd() * 2000), iso(Y, Math.min(12, M + 1), 20), sB, ar, 'A DEFINIR', 'Novo pagamento - ' + nome]);
+  }));
   const aba = (id, nome, ed, setor) => ({ id, aba: nome, editavel: ed, setor: setor || '', sinal: 1, campos: C[id].map((c) => ({ k: c[0], nome: c[1], tipo: c[2] })), linhas: L[id], dic: {}, faltando: [], ausentes: [], linhaCab: 1, erro: '' });
   const agora = () => new Date().toLocaleString('pt-BR').slice(0, 17);
   const COMENT = [{ quando: '11/11/2026 09:12', email: 'compras@solargrid.com.br', setor: 'Supply', usina: cod(usinas[0]), usinaNome: usinas[0], cc: '849', ccNome: ccSupply[5],
@@ -615,12 +651,13 @@ const DEMO_API = DEMO ? (function () {
   const obj = (id, l) => { const o = { _r: l[0] }; C[id].forEach((c, j) => { o[c[0]] = l[j + 1]; }); return o; };
   return {
     carregarDados: () => ({
-      geradoEm: agora(), usuario: '', planilha: 'Demonstração', urlPlanilha: '#', acesso: { tudo: true, setores: ['Supply', 'Projetos', 'EP', 'GA'] },
+      geradoEm: agora(), usuario: '', planilha: 'Demonstração', urlPlanilha: '#', acesso: { tudo: true, setores: ['Supply', 'Projetos', 'EP', 'GA', 'Desenvolvimento'] },
       usinas: Object.fromEntries(usinas.map((u) => [cod(u), u])),
       setores: [{ nome: 'Supply', id: 'p_supply', pronto: true, ccs: ccSupply.map(cod), ccNomes: Object.fromEntries(ccSupply.map((c) => [cod(c), c])), origemCC: 'setores', edita: true,
         outros: ccOutros.concat(ccGA, ccEP).map(cod), palavras: ['BOP', 'CURVA A', 'SUPPLY', 'SUP', 'LOG', 'LOGISTICA', 'COMPRAS'], orcSetor: ['BOP', 'CURVA A', 'LOGISTICA'] },
-        { nome: 'Projetos', id: '', pronto: false, ccs: [], edita: false }, { nome: 'EP', id: 'p_ep', pronto: true, semFluxo: true, ccs: ccEP.map(cod), ccNomes: Object.fromEntries(ccEP.map((c) => [cod(c), c])), edita: true }, { nome: 'GA', id: '', pronto: true, modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO', ccs: ccGA.map(cod), ccNomes: Object.fromEntries(ccGA.map((c) => [cod(c), c])), edita: false }],
-      abas: { orc: aba('orc', 'Orçamento', false), real: aba('real', 'Realizado Controladoria', false), p_supply: aba('p_supply', 'Projeções - Supply', false, 'Supply'), p_ep: aba('p_ep', 'Projeções - Engenharia', true, 'EP') },
+        { nome: 'Projetos', id: '', pronto: false, ccs: [], edita: false }, { nome: 'EP', id: 'p_ep', pronto: true, semFluxo: true, ccs: ccEP.map(cod), ccNomes: Object.fromEntries(ccEP.map((c) => [cod(c), c])), edita: true }, { nome: 'GA', id: '', pronto: true, modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO', ccs: ccGA.map(cod), ccNomes: Object.fromEntries(ccGA.map((c) => [cod(c), c])), edita: false },
+        { nome: 'Desenvolvimento', id: 'p_desenvolvimento', pronto: true, modo: 'des', ccs: [], edita: false }],
+      abas: { orc: aba('orc', 'Orçamento', false), real: aba('real', 'Realizado Controladoria', false), p_supply: aba('p_supply', 'Projeções - Supply', false, 'Supply'), p_ep: aba('p_ep', 'Projeções - Engenharia', true, 'EP'), p_desenvolvimento: aba('p_desenvolvimento', 'Projeções - Desenvolvimento', false, 'Desenvolvimento') },
       comentarios: COMENT
     }),
     salvarLinha: (p) => { const l = L[p.aba][idx(p.aba, p.linha)]; C[p.aba].forEach((c, j) => { if (c[0] in p.depois) l[j + 1] = p.depois[c[0]]; }); return obj(p.aba, l); },
@@ -745,6 +782,7 @@ function linhasSetor() {
 }
 function prepararSetor() {
   if (S.setor.modo === 'ga') { prepararGA(); return; }
+  if (S.setor.modo === 'des') { prepararDES(); return; }
   const st = S.setor;
   S.L = linhasSetor();
   // Nomes: da aba Usinas e da aba Setores / CCs; se faltar, o texto mais completo encontrado nos dados.
@@ -820,7 +858,7 @@ function renderUList() {
 }
 function renderUsel() {
   const n = S.f.us.size;
-  $('#msBtn').textContent = n === 0 ? 'Selecione as usinas' : n === 1 ? selNome() : n + ' usinas selecionadas';
+  $('#msBtn').textContent = n === 0 ? (S.setor.modo === 'des' ? 'Todas as usinas' : 'Selecione as usinas') : n === 1 ? selNome() : n + ' usinas selecionadas';
   $('#msCont').textContent = n + ' de ' + S.uLista.length;
   const sel = Array.from(S.f.us).sort((a, b) => S.uNome[a].localeCompare(S.uNome[b], 'pt-BR', { numeric: true }));
   const MAX = 6;
@@ -959,8 +997,9 @@ function celulas(m, cols, k) {
 
 function render() {
   if (!S.d) return;
-  $('#gaBody').hidden = true;
+  $('#gaBody').hidden = true; $('#desBody').hidden = true;
   if (S.setor.modo === 'ga') { renderGA(); return; }
+  if (S.setor.modo === 'des') { renderDES(); return; }
   const st = S.setor, pronto = st.pronto;
   $('#filtros').hidden = !pronto;
   $('.snapsel').hidden = !!st.semFluxo;
@@ -1103,6 +1142,174 @@ function renderResumo() {
     item('Orçado', o) + item('Projeção atual', m.pt) + item('Realizado semanal', m.rs) + item('Realizado acumulado', m.real) +
     item(saldo >= 0 ? 'Saldo' : 'Estouro previsto', Math.abs(saldo), saldo >= 0 ? ' ok' : ' neg') +
     '<div class="sp"></div>' + semana;
+}
+
+/* =================================================================== */
+/* Aba Desenvolvimento: projeção da semana anterior × atual              */
+/* =================================================================== */
+/*
+ * Fonte: só a aba "Projeções - Desenvolvimento".
+ *  - Linhas da tabela = coluna Setor da aba (Fundiário, Conexão, Meio Ambiente, Desenvolvimento); ao abrir, as usinas (coluna Projeto).
+ *  - Projeção anterior e atual = soma de "Valor" das linhas de cada Data do Fluxo escolhida.
+ *  - "O que mudou": compara as duas semanas linha a linha, agrupando por setor, usina, centro de custo, fornecedor e comentário:
+ *    Novo (só na atual), Removido (só na anterior), Valor alterado (mesma data, outro valor),
+ *    Data alterada (mesmo valor, outra data) e Data e valor alterados.
+ */
+function prepararDES() {
+  const st = S.setor, rows = S.proj[st.id] || [];
+  S.uNome = {}; S.aNome = {};
+  rows.forEach((r) => {
+    const p = String(r.projeto || '').trim();
+    r._u = codUsina(p) || '~';
+    const n = p.replace(RE_USINA, '').replace(/\s+/g, ' ').trim() || '(sem usina)';
+    if (!S.uNome[r._u] || n.length > S.uNome[r._u].length) S.uNome[r._u] = n;
+    const a = String(r.area || '').replace(/\s+/g, ' ').trim() || '(sem setor)';
+    r._a = nk(a) || '~'; if (!S.aNome[r._a]) S.aNome[r._a] = a.toUpperCase();
+    r._d = r.dataProg;
+  });
+  S.desRows = rows;
+  S.uLista = Object.keys(S.uNome).filter((k) => k !== '~').sort((a, b) => S.uNome[a].localeCompare(S.uNome[b], 'pt-BR', { numeric: true }));
+  S.f.us.forEach((k) => { if (S.uLista.indexOf(k) === -1) S.f.us.delete(k); });
+  // Datas do Fluxo: mesmo padrão do Supply (atual = a mais recente até hoje; anterior = a de antes).
+  const ds = Array.from(new Set(rows.map((r) => r.dataFluxo).filter(Boolean))).sort();
+  S.snaps = ds;
+  const g = S.snapSetor[st.nome] || {};
+  const hoje = new Date(), isoHoje = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '-' + ('0' + hoje.getDate()).slice(-2);
+  const ate = ds.filter((d) => d <= isoHoje), base = ate.length ? ate : ds;
+  const atuPad = base[base.length - 1] || '', antPad = base.length > 1 ? base[base.length - 2] : atuPad;
+  S.f.ant = ds.includes(g.ant) ? g.ant : antPad;
+  S.f.atu = ds.includes(g.atu) ? g.atu : atuPad;
+  guardarSnaps();
+  const opts = (atual) => ds.length ? ds.map((d) => '<option value="' + esc(d) + '"' + (d === atual ? ' selected' : '') + '>' + dt(d) + '</option>').join('') : '<option value="">—</option>';
+  $('#fAnt').innerHTML = opts(S.f.ant); $('#fAtu').innerHTML = opts(S.f.atu);
+  const a = S.d.abas[st.id], msgs = [];
+  if (a && a.erro) msgs.push('<b>' + esc(a.aba) + ':</b> ' + esc(a.erro));
+  else if (a && a.faltando.length) msgs.push('<b>' + esc(a.aba) + ':</b> colunas não encontradas — ' + a.faltando.map(esc).join(', '));
+  $('#avisos').innerHTML = (DEMO ? '<div class="demo"><b>Modo demonstração</b> Dados fictícios para testar. Dentro da planilha, o painel mostra os dados reais.</div>' : '') +
+    (msgs.length ? '<div class="warnbox">' + msgs.join('<br>') + '</div>' : '');
+  renderUsel();
+}
+/** O que mudou entre a semana anterior (pa) e a atual (pt). Δ = anterior − atual (positivo = a projeção caiu). */
+function difDES(pa, pt) {
+  const G = new Map();
+  const chave = (r) => [r._a, r._u, nk(r.cc), nk(r.fornecedor), nk(r.coment)].join('|');
+  const add = (r, lado) => {
+    const k = chave(r); let g = G.get(k);
+    if (!g) { g = { r, a: new Map(), b: new Map() }; G.set(k, g); }
+    const m = g[lado], d = r.dataProg || '';
+    m.set(d, (m.get(d) || 0) + (r.valor || 0));
+  };
+  pa.forEach((r) => add(r, 'a')); pt.forEach((r) => add(r, 'b'));
+  const out = [], z = (v) => Math.abs(v) < 0.005;
+  G.forEach((g) => {
+    const base = { a: g.r._a, u: g.r._u, cc: g.r.cc, forn: g.r.fornecedor, coment: g.r.coment };
+    const mk = (tipo, dAnt, dAtu, ant, atu) => out.push(Object.assign({ tipo, dAnt, dAtu, ant, atu, d: ant - atu }, base));
+    const rem = [], nov = [];
+    g.a.forEach((v, d) => { if (!g.b.has(d)) rem.push([d, v]); else if (!z(v - g.b.get(d))) mk('val', d, d, v, g.b.get(d)); });
+    g.b.forEach((v, d) => { if (!g.a.has(d)) nov.push([d, v]); });
+    rem.sort((x, y) => String(x[0]).localeCompare(String(y[0]))); nov.sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+    // Mesmo valor em outra data = a data mudou.
+    for (let i = 0; i < rem.length; i++) {
+      const j = nov.findIndex((n) => z(n[1] - rem[i][1]));
+      if (j !== -1) { mk('dat', rem[i][0], nov[j][0], rem[i][1], nov[j][1]); nov.splice(j, 1); rem.splice(i, 1); i--; }
+    }
+    // Sobrou dos dois lados: data e valor mudaram.
+    while (rem.length && nov.length) { const x = rem.shift(), y = nov.shift(); mk('dv', x[0], y[0], x[1], y[1]); }
+    rem.forEach((x) => mk('rem', x[0], '', x[1], 0));
+    nov.forEach((y) => mk('novo', '', y[0], 0, y[1]));
+  });
+  return out;
+}
+function agregarDES() {
+  const passa = S.f.us.size ? (r) => S.f.us.has(r._u) : () => true;
+  const pa = S.desRows.filter((r) => r.dataFluxo === S.f.ant && passa(r)), pt = S.desRows.filter((r) => r.dataFluxo === S.f.atu && passa(r));
+  const difs = S.f.ant === S.f.atu ? [] : difDES(pa, pt);
+  const A = new Map(), novo = (k, nome) => ({ k, nome, pa: 0, pt: 0, n: 0 });
+  const area = (k) => { let a = A.get(k); if (!a) { a = Object.assign(novo(k, S.aNome[k]), { us: new Map() }); A.set(k, a); } return a; };
+  const us = (a, u) => { let x = a.us.get(u); if (!x) { x = novo(u, S.uNome[u] || '(sem usina)'); a.us.set(u, x); } return x; };
+  pa.forEach((r) => { const a = area(r._a); a.pa += r.valor || 0; us(a, r._u).pa += r.valor || 0; });
+  pt.forEach((r) => { const a = area(r._a); a.pt += r.valor || 0; us(a, r._u).pt += r.valor || 0; });
+  difs.forEach((c) => { const a = area(c.a); a.n++; us(a, c.u).n++; });
+  const ord = (x, y) => (y.pt - x.pt) || (y.pa - x.pa) || String(x.nome).localeCompare(String(y.nome), 'pt-BR');
+  const areas = Array.from(A.values()).sort(ord);
+  areas.forEach((a) => { a.lista = Array.from(a.us.values()).sort(ord); });
+  const tot = novo('', 'Total'); areas.forEach((a) => { tot.pa += a.pa; tot.pt += a.pt; tot.n += a.n; });
+  S.DES = { areas, tot, difs };
+}
+function renderDES() {
+  $('#filtros').hidden = false; $('.snapsel').hidden = false; $('#obra').hidden = true; $('#pick').hidden = true;
+  $('#resumoBody').hidden = true; $('#gaBody').hidden = true; $('#desBody').hidden = false;
+  agregarDES();
+  const T = S.DES.tot, d = T.pa - T.pt, p = Math.abs(T.pa) < 0.005 ? null : d / Math.abs(T.pa);
+  const item = (rot, v) => '<div class="ri"><span class="ri-l">' + rot + '</span><b class="ri-v tnum">' + v + '</b></div>';
+  const dd = (x) => (x ? dt(x).slice(0, 5) : '—');
+  $('#desResumo').innerHTML = item(S.f.us.size ? 'Usinas filtradas' : 'Todas as usinas', esc(S.setor.nome)) +
+    item('Projeção anterior · ' + dd(S.f.ant), brl2(T.pa)) + item('Projeção atual · ' + dd(S.f.atu), brl2(T.pt)) +
+    item('Δ semana (anterior − atual)', deltaSem(d) + (Math.abs(d) < 0.005 ? '' : ' <small class="' + (d > 0 ? 'sobe' : 'neg') + '">(' + (p === null ? 'novo' : pct(Math.abs(p))) + ')</small>')) +
+    item('Alterações', T.n ? '<button type="button" class="difbtn" data-desdif="|">' + T.n.toLocaleString('pt-BR') + ' →</button>' : '0');
+  renderTabelaDES();
+  if (S.drawer && S.drawer.des) renderDrawerDES();
+}
+function celDES(m, a, u) {
+  const d = m.pa - m.pt, p = Math.abs(m.pa) < 0.005 ? null : d / Math.abs(m.pa);
+  const delta = duplo(deltaSem(d), Math.abs(d) < 0.005 ? '' : '<span class="' + (d > 0 ? 'sobe' : 'neg') + '">(' + (p === null ? 'novo' : pct(Math.abs(p))) + ')</span>');
+  const dif = m.n ? '<button type="button" class="difbtn" data-desdif="' + esc(a + '|' + u) + '">' + m.n.toLocaleString('pt-BR') + ' alteraç' + (m.n === 1 ? 'ão' : 'ões') + ' →</button>' : '<span class="muted">—</span>';
+  return '<td class="n">' + num(m.pa) + '</td><td class="n">' + num(m.pt) + '</td><td class="n">' + delta + '</td><td class="dif">' + dif + '</td>';
+}
+function renderTabelaDES() {
+  const dd = (x) => (x ? dt(x).slice(0, 5) : '—');
+  let h = '<table class="tb-c tb-g des"><thead><tr><th>Setor / Usina</th><th class="n">Projeção anterior · ' + dd(S.f.ant) + '</th><th class="n">Projeção atual · ' + dd(S.f.atu) + '</th>' +
+    '<th class="n">' + th3('Δ semana', '(anterior − atual)') + '</th><th class="dif">O que mudou</th></tr></thead><tbody>';
+  const L = S.DES.areas;
+  if (!L.length) h += '<tr><td colspan="5" class="empty">Nenhuma projeção nas datas escolhidas.</td></tr>';
+  L.forEach((a) => {
+    const aberto = S.desAbertos.has(a.k);
+    h += '<tr class="gh" data-desa="' + esc(a.k) + '" role="button" tabindex="0"><td><span class="chev">' + (aberto ? '▾' : '▸') + '</span>' + esc(a.nome) +
+      ' <span class="muted">· ' + a.lista.length + ' usina' + (a.lista.length === 1 ? '' : 's') + '</span></td>' + celDES(a, a.k, '') + '</tr>';
+    if (aberto) a.lista.forEach((u) => { h += '<tr class="c"><td><span class="ccn">' + esc(u.nome) + '</span></td>' + celDES(u, a.k, u.k) + '</tr>'; });
+  });
+  if (L.length) h += '<tr class="tot"><td>Total</td>' + celDES(S.DES.tot, '', '') + '</tr>';
+  $('#desTree').innerHTML = h + '</tbody></table>';
+}
+/** "O que mudou" de um setor (a) e, se vier, de uma usina (u). Vazios = todos. */
+function abrirDES(a, u) {
+  S.drawer = { des: { a: a || '', u: u || '' } };
+  $('#scrim').classList.add('on'); $('#drawer').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false');
+  renderDrawer(true);
+}
+const TIPOS_DES = { novo: ['Novo', 'novo'], rem: ['Removido', 'rem'], val: ['Valor alterado', 'val'], dat: ['Data alterada', 'dat'], dv: ['Data e valor alterados', 'dv'] };
+function renderDrawerDES(novo) {
+  const { a, u } = S.drawer.des;
+  const lista = S.DES.difs.filter((c) => (!a || c.a === a) && (!u || c.u === u))
+    .sort((x, y) => Math.abs(y.d) - Math.abs(x.d) || Math.max(y.ant, y.atu) - Math.max(x.ant, x.atu));
+  const area = a ? S.DES.areas.find((x) => x.k === a) : null, m = u && area ? area.us.get(u) : area || S.DES.tot;
+  $('#dwT').textContent = (a ? S.aNome[a] : 'Todos os setores') + (u ? ' · ' + (S.uNome[u] || '') : '');
+  $('#dwS').textContent = 'O que mudou · ' + (S.f.ant ? dt(S.f.ant) : '—') + ' → ' + (S.f.atu ? dt(S.f.atu) : '—') + (S.f.us.size && !u ? ' · ' + selNome() : '');
+  const pa = m ? m.pa : 0, pt = m ? m.pt : 0;
+  let h = '<div class="kpis k3">' + kpi('Projeção anterior · ' + (S.f.ant ? dt(S.f.ant).slice(0, 5) : '—'), pa) + kpi('Projeção atual · ' + (S.f.atu ? dt(S.f.atu).slice(0, 5) : '—'), pt) +
+    kpiDelta(dh('Semana (anterior − atual)'), pa - pt) + '</div>';
+  // Resumo por tipo
+  const R = {}; lista.forEach((c) => { const r = R[c.tipo] = R[c.tipo] || { n: 0, d: 0 }; r.n++; r.d += c.d; });
+  h += '<div class="h3">Resumo das alterações</div><div class="card"><table class="lanc dif"><thead><tr><th>Tipo</th><th class="n">Quantidade</th><th class="n">Δ (anterior − atual)</th></tr></thead><tbody>' +
+    (Object.keys(TIPOS_DES).filter((t) => R[t]).map((t) => '<tr><td><span class="tp ' + TIPOS_DES[t][1] + '">' + TIPOS_DES[t][0] + '</span></td><td class="n">' + R[t].n.toLocaleString('pt-BR') +
+      '</td><td class="n">' + deltaSem(R[t].d) + '</td></tr>').join('') || '<tr><td colspan="3" class="empty">Nada mudou entre as duas semanas.</td></tr>') + '</tbody></table></div>';
+  // Lista
+  const MAX = 1000, mostra = lista.slice(0, MAX), dd = (x) => (x ? dt(x) : '—');
+  h += '<div class="h3">Alterações' + (lista.length > MAX ? ' · mostrando as ' + MAX + ' maiores de ' + lista.length.toLocaleString('pt-BR') : '') + '</div>' +
+    '<div class="card" style="overflow-x:auto"><table class="lanc dif"><thead><tr><th>Tipo</th>' + (u ? '' : '<th>Usina</th>') + (a ? '' : '<th>Setor</th>') +
+    '<th>Centro de custo</th><th>Fornecedor</th><th>Comentário</th><th>Data programada de pgto</th><th class="n">Anterior</th><th class="n">Atual</th><th class="n">Δ</th></tr></thead><tbody>';
+  mostra.forEach((c) => {
+    const data = c.tipo === 'dat' || c.tipo === 'dv' ? dd(c.dAnt) + ' → ' + dd(c.dAtu) : c.tipo === 'novo' ? dd(c.dAtu) : dd(c.dAnt);
+    h += '<tr><td><span class="tp ' + TIPOS_DES[c.tipo][1] + '">' + TIPOS_DES[c.tipo][0] + '</span></td>' + (u ? '' : '<td>' + esc(S.uNome[c.u] || '') + '</td>') +
+      (a ? '' : '<td>' + esc(S.aNome[c.a] || '') + '</td>') + '<td class="dcc">' + esc(c.cc || '') + '</td><td>' + esc(c.forn || '') + '</td><td class="dcm">' + esc(c.coment || '') + '</td>' +
+      '<td style="white-space:nowrap">' + data + '</td><td class="n">' + (c.tipo === 'novo' ? '—' : brl2(c.ant)) + '</td><td class="n">' + (c.tipo === 'rem' ? '—' : brl2(c.atu)) + '</td>' +
+      '<td class="n">' + deltaSem(c.d) + '</td></tr>';
+  });
+  if (!lista.length) h += '<tr><td colspan="10" class="empty">Nada mudou entre as duas semanas.</td></tr>';
+  h += '</tbody></table></div>';
+  const body = $('#dwB'), sc = body.scrollTop;
+  body.innerHTML = h;
+  body.scrollTop = novo ? 0 : sc;
 }
 
 /* =================================================================== */
@@ -1389,6 +1596,7 @@ function fecharDrawer() {
 function renderDrawer(novo) {
   if (S.drawer.kpi) { renderDrawerKpi(novo); return; }
   if (S.drawer.ga) { renderDrawerGA(novo); return; }
+  if (S.drawer.des) { renderDrawerDES(novo); return; }
   const { ck } = S.drawer, st = S.setor;
   const F = filtrar(), Fx = {};
   MK.forEach((k) => { Fx[k] = F[k].filter((r) => r._ck === ck); });
@@ -1685,6 +1893,10 @@ document.addEventListener('click', (e) => {
   if (del) { const [aba, l] = del.dataset.del.split('|'); const r = acharLinha(aba, l); if (r) excluir(aba, r); return; }
   const nv = t.closest('[data-novo]');
   if (nv) { e.preventDefault(); abrirEditor(nv.dataset.novo, null, novoPreset(S.drawer && S.drawer.ck)); return; }
+  const dd = t.closest('[data-desdif]');
+  if (dd) { e.stopPropagation(); const [a, u] = dd.dataset.desdif.split('|'); abrirDES(a, u); return; }
+  const da = t.closest('tr[data-desa]');
+  if (da) { const a = da.dataset.desa; if (S.desAbertos.has(a)) S.desAbertos.delete(a); else S.desAbertos.add(a); renderTabelaDES(); return; }
   const ga = t.closest('[data-gano], [data-gag], [data-gau]');
   if (ga) {
     if (ga.dataset.gano) { S.gaAno = ga.dataset.gano; renderGA(); return; }
@@ -1734,7 +1946,7 @@ $('#mdOk').addEventListener('click', () => {
   }
 });
 document.addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-kpi], [data-fm], tr.c[data-det], tr.gh[data-grp], tr[data-gag], tr[data-gau]')) { e.preventDefault(); e.target.click(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-kpi], [data-fm], tr.c[data-det], tr.gh[data-grp], tr[data-gag], tr[data-gau], tr[data-desa]')) { e.preventDefault(); e.target.click(); return; }
   if (e.key !== 'Escape') return;
   if ($('#modal').classList.contains('on')) { fecharModal(); return; }
   if ($('#ms').classList.contains('on')) abrirUsel(false);

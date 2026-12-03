@@ -52,7 +52,10 @@ const CONFIG = {
     // GA (Gestão de Ativo): só Orçado × Realizado, sem projeção.
     //  - Orçamento: só as linhas com SETOR igual a orcSetorExato;
     //  - Realizado: centros de custo de GA da aba Setores / CCs (pelo código ou pela descrição da coluna Centro de Custo).
-    { nome: 'GA', projecoes: '', modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO' }
+    { nome: 'GA', projecoes: '', modo: 'ga', orcSetorExato: 'GE - ENG - GESTÃO DE ATIVO' },
+    // Desenvolvimento: só as projeções da aba "Projeções - Desenvolvimento", semana anterior × atual, por Setor (coluna Setor
+    // da aba: Fundiário, Conexão, Meio Ambiente…) e, dentro de cada um, por usina; com o detalhe do que mudou entre as semanas.
+    { nome: 'Desenvolvimento', projecoes: 'Projeções - Desenvolvimento', editavel: false, modo: 'des', campos: 'projDes' }
   ],
 
   ABA_ORCAMENTO: 'Orçamento',
@@ -121,6 +124,18 @@ const CAMPOS = {
     { k: 'dataFluxo', nome: 'Data do Fluxo', tipo: 'data', dic: true },
     { k: 'fornecedor', nome: 'Fornecedor', tipo: 'texto', dic: true, opcional: true },
     { k: 'coment', nome: 'Comentário', tipo: 'texto', opcional: true, alias: ['Comentarios', 'Comentários'] }
+  ],
+  // Aba "Projeções - Desenvolvimento" (a coluna Setor é a área: Fundiário, Conexão, Meio Ambiente, Desenvolvimento).
+  projDes: [
+    { k: 'projeto', nome: 'Projeto', tipo: 'texto', dic: true },
+    { k: 'cc', nome: 'Centro de Custo', tipo: 'texto', dic: true },
+    { k: 'valor', nome: 'Valor', tipo: 'valor' },
+    { k: 'dataProg', nome: 'Data programada de pgto', tipo: 'data', alias: ['Data programada de pagamento', 'Data programada'] },
+    { k: 'dataFluxo', nome: 'Data do Fluxo', tipo: 'data', dic: true },
+    { k: 'area', nome: 'Setor', tipo: 'texto', dic: true },
+    { k: 'fornecedor', nome: 'Fornecedor', tipo: 'texto', dic: true, opcional: true },
+    { k: 'coment', nome: 'Comentário', tipo: 'texto', dic: true, opcional: true, alias: ['Comentarios', 'Comentários'] },
+    { k: 'situacao', nome: 'Situação', tipo: 'texto', dic: true, opcional: true, alias: ['Situacao'] }
   ],
   // Aba "Projeções - Engenharia" (EP e Projetos na mesma aba, separados pela coluna Setor).
   projEng: [
@@ -247,7 +262,10 @@ function parseData_(v, tz) {
   let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
   if (m) {
     const ano = m[3].length === 2 ? '20' + m[3] : m[3];
-    return ano + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    let dia = +m[1], mes = +m[2];
+    if (mes > 12 && dia <= 12) { const x = dia; dia = mes; mes = x; } // texto no formato americano (mês/dia), ex.: 12/23/2026
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return '';
+    return ano + '-' + ('0' + mes).slice(-2) + '-' + ('0' + dia).slice(-2);
   }
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return m[1] + '-' + m[2] + '-' + m[3];
@@ -661,6 +679,7 @@ function textoCC_(aba, v) {
  */
 function doSetor_(regra, aba, v) {
   if (regra.modo === 'ga') return doGA_(regra, aba, v);
+  if (regra.modo === 'des') return false; // Desenvolvimento usa só a própria aba de projeções
   const t = textoCC_(aba, v);
   if (ccVazio_(t)) return aba === 'proj' || (aba === 'orc' && temPalavra_(v.setor, regra.orcSetor));
   const c = codCC_(t);

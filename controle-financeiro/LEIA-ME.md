@@ -4,7 +4,7 @@ O painel só altera a planilha pelo detalhe do centro de custo (clique no nome),
 Toda alteração fica registrada na aba **Auditoria**.
 
 **Antes de começar, confira na base oficial:**
-- As abas se chamam **Orçamento**, **Projeções - Supply**, **Projeções - Engenharia**, **Realizado Controladoria**, **Usinas** e **Setores / CCs**.
+- As abas se chamam **Orçamento**, **Projeções - Supply**, **Projeções - Engenharia**, **Projeções - Desenvolvimento**, **Realizado Controladoria**, **Usinas** e **Setores / CCs**.
 - Os cabeçalhos usados estão com estes nomes (a posição da coluna não importa):
   - Orçamento (cabeçalho na linha 1): PROJETO, CENTRO DE CUSTO, VALOR A PAGAR, DATA DE VENCIMENTO
   - Projeções - Supply (cabeçalho na linha 1): Projeto Padrão, Centro de Custo Padrão, Valor, Data programada de pgto,
@@ -60,7 +60,22 @@ Enquanto a aba **Acessos** não existir, todos veem todas as abas e só os e-mai
 
 ## 4. O que o painel faz
 
-No topo há uma aba por setor: **Supply**, **Projetos**, **EP** e **GA** (Projetos ainda em construção).
+No topo há uma aba por setor: **Supply**, **Projetos**, **EP**, **GA** e **Desenvolvimento** (Projetos ainda em construção).
+
+**Desenvolvimento** (projeção da semana anterior × atual)
+1. Fonte: só a aba **Projeções - Desenvolvimento** (colunas Data programada de pgto, Fornecedor, Valor, Comentário, Projeto,
+   Centro de Custo, Setor e Data do Fluxo).
+2. **Projeção anterior** e **Projeção atual**: datas da coluna "Data do Fluxo" (a atual é a mais recente até hoje; a anterior, a de antes).
+3. Filtro de usinas opcional (lista da coluna **Projeto**, sem o código). Sem usina marcada, mostra todas.
+4. Faixa de resumo: Projeção anterior, Projeção atual, **Δ semana (anterior − atual)** com o % e o número de **Alterações**.
+5. Tabela: uma linha por **Setor** (coluna Setor da aba: Fundiário, Conexão, Meio Ambiente, Desenvolvimento). Clique para abrir as
+   usinas daquele setor, cada uma com o total da semana anterior × atual. Colunas: Projeção anterior · Projeção atual ·
+   Δ semana (▼ verde = caiu, ▲ vermelho = subiu, com o %) · **O que mudou**.
+6. **O que mudou** (clique no número de alterações, no setor, na usina ou no total): compara as duas semanas linha a linha
+   (mesmo setor, usina, centro de custo, fornecedor e comentário) e mostra cada mudança:
+   **Novo** (só na semana atual), **Removido** (só na anterior), **Valor alterado** (mesma data, outro valor),
+   **Data alterada** (mesmo valor, outra data) e **Data e valor alterados**, com a data, o valor anterior, o atual e o Δ.
+7. Só consulta: nada é alterado na planilha. Para liberar a aba para alguém, use o setor **Desenvolvimento** na aba Acessos.
 
 **EP** (igual ao Supply, com uma projeção só)
 1. Escolha as usinas na lista (os nomes aparecem só com a descrição, sem o código). Na lista só entram as usinas com algum
