@@ -31,7 +31,7 @@
 
   /* Topo */
   .top{background:var(--eclipse); color:var(--branco)}
-  .top-in{max-width:1480px; margin:0 auto; padding:16px 24px 0; display:flex; align-items:center; gap:20px; flex-wrap:wrap}
+  .top-in{max-width:1560px; margin:0 auto; padding:16px 16px 0; display:flex; align-items:center; gap:20px; flex-wrap:wrap}
   .logo{display:flex; align-items:center; height:34px}
   .logo img{height:34px; display:block}
   .logo-txt{font-weight:700; font-size:24px; letter-spacing:-.01em; color:var(--aurora)}
@@ -42,7 +42,7 @@
   .meta{font-size:11.5px; color:#B7BEC5; text-align:right; line-height:1.5}
   .meta b{color:var(--branco); font-weight:600}
 
-  .abas{max-width:1480px; margin:0 auto; padding:14px 24px 0; display:flex; gap:6px}
+  .abas{max-width:1560px; margin:0 auto; padding:14px 16px 0; display:flex; gap:6px}
   .aba{display:flex; align-items:center; gap:8px; border:none; background:none; color:#B7BEC5; font-weight:600; font-size:13px; padding:10px 16px 12px; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; transition:color .15s, background .15s}
   .aba:hover{color:var(--branco); background:#141B22}
   .aba[aria-selected="true"]{color:var(--branco); border-bottom-color:var(--aurora); background:#141B22}
@@ -57,7 +57,7 @@
   .btn-link{border:none; background:none; color:var(--aurora-700); font-weight:600; padding:6px 4px; height:36px}
   .btn-link:hover{text-decoration:underline}
 
-  .wrap{max-width:1480px; margin:0 auto; padding:20px 24px 48px}
+  .wrap{max-width:1560px; margin:0 auto; padding:20px 16px 48px}
 
   /* KPIs */
   .kpis{display:grid; grid-template-columns:1.2fr repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:16px}
@@ -108,7 +108,7 @@
   .ms-vazio{padding:10px 6px; color:var(--ink-3)}
 
   /* Corpo */
-  .grid{display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:16px; align-items:start}
+  .grid{display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:16px; align-items:start}
   .card{background:var(--branco); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
   .card-h{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 16px; border-bottom:1px solid var(--line)}
   .card-h h2{margin:0; font-size:13.5px; font-weight:700}
@@ -118,12 +118,14 @@
   /* Tabela */
   .scroll{overflow:auto; max-height:calc(100vh - 150px); min-height:320px; -webkit-overflow-scrolling:touch}
   table{width:100%; border-collapse:collapse; min-width:900px}
-  th{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-3); font-weight:600; text-align:left; padding:10px 12px; background:#FAFAFA; border-bottom:1px solid var(--line); white-space:nowrap; user-select:none; position:sticky; top:0; z-index:2}
+  th{font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-3); font-weight:600; text-align:left; padding:10px 8px; background:#FAFAFA; border-bottom:1px solid var(--line); white-space:nowrap; user-select:none; position:sticky; top:0; z-index:2}
   th.sort{cursor:pointer}
   th.sort:hover{color:var(--ink)}
   th .seta{display:inline-block; width:10px; color:var(--aurora)}
   th.r, td.r{text-align:right}
-  td{padding:11px 12px; border-bottom:1px solid #F0F0F0; vertical-align:top}
+  td{padding:11px 8px; border-bottom:1px solid #F0F0F0; vertical-align:top}
+  th:first-child,td:first-child{padding-left:14px}
+  td.c-setor{max-width:120px}
   tr.linha{cursor:pointer}
   tr.linha:hover td{background:#FCFAF8}
   tr.linha.aberta td{background:var(--aurora-50); border-bottom-color:transparent}
@@ -135,9 +137,10 @@
   .copiar:hover{color:var(--aurora-700); background:var(--aurora-50)}
   .sub{font-size:11.5px; color:var(--ink-3); margin-top:2px}
   .forn{max-width:220px; font-weight:500}
-  .aprov{font-weight:600; max-width:230px; overflow-wrap:anywhere}
+  .aprov{font-weight:600; max-width:190px; overflow-wrap:anywhere}
   .grupo{display:inline-block; font-size:10px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--cosmos); background:#E7EDF3; padding:1px 6px; border-radius:4px; margin-left:4px; vertical-align:1px}
-  .farol-cell{display:flex; align-items:center; gap:8px; white-space:nowrap; font-weight:600}
+  .farol-cell{display:grid; grid-template-columns:10px auto; column-gap:7px; align-items:center; white-space:nowrap; font-weight:600}
+  .farol-cell .dias-lbl{grid-column:2}
   .dias-lbl{font-size:11px; color:var(--ink-3); font-weight:500}
   .venc{color:var(--critico)}
 
@@ -329,6 +332,12 @@
     }
     return xlsxPromessa;
   }
+  function isoParaDataHora(s) {
+    if (!s) return '';
+    var d = isoParaData(s.slice(0, 10));
+    if (s.length > 10) d.setHours(Number(s.slice(11, 13)), Number(s.slice(14, 16)));
+    return d;
+  }
   function isoParaData(iso) { if (!iso) return ''; var p = iso.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
   // Só vira número se couber sem perder dígitos (até 15); títulos longos ficam como texto.
   function numSeDer(v) { return /^\d{1,15}$/.test(String(v)) ? Number(v) : v; }
@@ -397,7 +406,7 @@
       '    <aside class="card">' +
       '      <div class="card-h">' +
       '        <h2 data-r="tituloRank">Com quem está</h2>' +
-      '        <span class="info">qtd. · valor · baixar</span>' +
+      '        <span class="info">qtd. · valor</span>' +
       '      </div>' +
       '      <ul class="rank" data-r="rank"></ul>' +
       '    </aside>' +
@@ -645,7 +654,9 @@
       { k: 'aprovadorAtual', t: 'Com quem está' },
       { k: 'faltam', t: 'Etapa' },
       { k: 'valor', t: 'Valor', r: true },
-      { k: 'progPagto', t: 'Prog. pagto' }
+      { k: 'progPagto', t: 'Prog. pagto' },
+      { k: 'dataCriacao', t: 'Criação' },
+      { k: 'dataAlteracao', t: 'Alteração', so: 'temAlteracao' }
     ];
 
     function ordenar(lista) {
@@ -657,6 +668,11 @@
         if (typeof x === 'number' && typeof y === 'number') return (x - y) * d || b.valor - a.valor;
         return String(x).localeCompare(String(y), 'pt-BR', { numeric: true }) * d;
       });
+    }
+
+    function celDataHora(s) {
+      if (!s) return '<span class="sub">—</span>';
+      return '<div style="white-space:nowrap">' + data(s) + '</div>' + (s.length > 10 ? '<div class="sub">' + s.slice(11, 16) + '</div>' : '');
     }
 
     function celFarol(r) {
@@ -725,7 +741,8 @@
         area.innerHTML = '<div class="estado"><h3>Nenhuma requisição encontrada</h3>Ajuste ou limpe os filtros.</div>';
         return;
       }
-      var head = '<tr>' + COLS.map(function (c) {
+      var cols = COLS.filter(function (c) { return !c.so || (D && D[c.so]); });
+      var head = '<tr>' + cols.map(function (c) {
         var seta = estado.ordem === c.k ? (estado.dir > 0 ? '▲' : '▼') : '';
         return '<th class="sort' + (c.r ? ' r' : '') + '" data-k="' + c.k + '" aria-sort="' + (seta ? (estado.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + (c.k === 'aprovadorAtual' && estado.faixa === 'reprovada' ? 'Último registro' : c.t) + ' <span class="seta">' + seta + '</span></th>';
       }).join('') + '</tr>';
@@ -735,12 +752,14 @@
           '<td>' + celFarol(r) + '</td>' +
           '<td class="c-req"><div class="req"><span>' + esc(r.id) + '</span><button type="button" class="copiar" data-copiar="' + esc(r.id) + '" title="Copiar nº da requisição" aria-label="Copiar ' + esc(r.id) + '">' + ICO_COPIAR + '</button></div><div class="sub">' + esc(r.empresa) + '</div></td>' +
           '<td><div class="forn">' + esc(r._fornNome) + '</div><div class="sub">' + esc(r._fornDoc) + '</div></td>' +
-          '<td>' + esc(titulo(semCodigo(r._setor))) + '</td>' +
+          '<td class="c-setor">' + esc(titulo(semCodigo(r._setor))) + '</td>' +
           '<td>' + celAprovador(r) + '</td>' +
           '<td>' + celEtapa(r) + '</td>' +
           '<td class="r num" style="font-weight:600;white-space:nowrap">' + brl(r.valor) + '</td>' +
           '<td class="num">' + data(r.progPagto) + '</td>' +
-          '</tr>' + (aberta ? '<tr class="det"><td colspan="' + COLS.length + '">' + detalhe(r) + '</td></tr>' : '');
+          '<td class="num">' + celDataHora(r.dataCriacao) + '</td>' +
+          (D.temAlteracao ? '<td class="num">' + celDataHora(r.dataAlteracao) + '</td>' : '') +
+          '</tr>' + (aberta ? '<tr class="det"><td colspan="' + cols.length + '">' + detalhe(r) + '</td></tr>' : '');
       }).join('');
       area.innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
 
@@ -793,13 +812,15 @@
     function exportarLista() {
       var lista = ordenar(filtradas(false));
       var cab = [(D && D.nomeColunaReq) || 'Número Req. Pagto', 'Cd.Empresa', 'Fornecedor', 'CNPJ/CPF', 'Setor', 'Centro de Custo', 'Com quem está', 'Cargo', 'Faltam aprovar',
-        'Valor', 'Data Requisição', 'Data Prog.Pagto.', 'Dias úteis', 'Farol', 'Requisitante'];
+        'Valor', 'Data Requisição', 'Data Prog.Pagto.', 'Dias úteis', 'Farol', 'Requisitante', 'Data de Criação', 'Data de Alteração'];
       var linhas = lista.map(function (r) {
         return [numSeDer(r.id), r.empresa, r._fornNome, r._fornDoc, r._setor, r._centros.join(' | '), r.aprovadorAtual, r.cargoAtual, r.faltam,
-          r.valor, isoParaData(r.dataRequisicao), isoParaData(r.progPagto), r.dias, FAIXA_ROT[r.faixa] || '', r.requisitante];
+          r.valor, isoParaData(r.dataRequisicao), isoParaData(r.progPagto), r.dias, FAIXA_ROT[r.faixa] || '', r.requisitante,
+          isoParaDataHora(r.dataCriacao), isoParaDataHora(r.dataAlteracao)];
       });
       gerarXlsx('Farol_' + rotulo + '_' + (D ? D.hoje : '') + '.xlsx', cab, linhas,
-        [11, 11, 44, 18, 30, 40, 26, 30, 14, 16, 12, 12, 11, 20, 26], { 9: '#,##0.00', 10: 'dd/mm/yyyy', 11: 'dd/mm/yyyy' });
+        [11, 11, 44, 18, 30, 40, 26, 30, 14, 16, 12, 12, 11, 20, 26, 17, 17],
+        { 9: '#,##0.00', 10: 'dd/mm/yyyy', 11: 'dd/mm/yyyy', 15: 'dd/mm/yyyy hh:mm', 16: 'dd/mm/yyyy hh:mm' });
     }
 
     /* ---------- eventos do painel ---------- */
