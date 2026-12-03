@@ -239,7 +239,7 @@ function onEdit(e) {
 /* Cache                                                               */
 /* ------------------------------------------------------------------ */
 
-const CACHE_VERSAO = 'v9';
+const CACHE_VERSAO = 'v10';
 
 // Fuso da planilha; definido antes de processar (vazio nos testes fora do Apps Script).
 let FUSO_PLANILHA_ = '';
@@ -476,7 +476,11 @@ const LAYOUTS = {
       dataAprovacao: { nomes: ['Data Aprovação'] }   // se não houver, usa a 2ª "Aprovação"
     },
     rotuloTitulo: 'Título',
-    extras: [],
+    // Campos extras do detalhe da requisição (tipo 'dataHora' sai como dd/mm/aaaa hh:mm).
+    extras: [
+      { rotulo: 'Data de criação', nomes: ['Data de Criação'], tipo: 'dataHora' },
+      { rotulo: 'Data de alteração', nomes: ['Data de Alteração'], tipo: 'dataHora' }
+    ],
     // Colunas do Excel por aprovador (pedido do CSC), na ordem do relatório.
     arquivo: [
       { campo: 'empresa' }, { campo: 'status' }, { campo: 'centroCusto' }, { campo: 'numeroTitulo', tipo: 'num' },
@@ -513,6 +517,7 @@ const LAYOUTS = {
     },
     rotuloTitulo: 'Doc. Antecipação',
     extras: [
+      { rotulo: 'Data de criação', nomes: ['Data de Criação'], tipo: 'dataHora' },
       { rotulo: 'Justificativa', nomes: ['Justificativa'] },
       { rotulo: 'Grupo de pagamento', nomes: ['Grupo de Pagamento'] }
     ],
@@ -559,7 +564,7 @@ function mapColunas_(headerRow, layout) {
     }
     if (col.dataAprovacao === -1) faltando.push('Aprovação (data)');
   }
-  const extras = layout.extras.map(function (x) { return { rotulo: x.rotulo, idx: acharColuna_(h, x.nomes) }; })
+  const extras = layout.extras.map(function (x) { return { rotulo: x.rotulo, idx: acharColuna_(h, x.nomes), tipo: x.tipo || 'texto' }; })
     .filter(function (x) { return x.idx !== -1; });
   const arquivo = layout.arquivo.map(function (a) {
     const idx = a.campo ? col[a.campo] : acharColuna_(h, a.nomes);
@@ -567,6 +572,17 @@ function mapColunas_(headerRow, layout) {
     return { idx: idx, nome: nome, tipo: a.tipo || 'texto' };
   });
   return { col: col, faltando: faltando, extras: extras, arquivo: arquivo };
+}
+
+/** Valor de um campo extra do detalhe, já como texto para exibir. */
+function valorExtra_(v, tipo) {
+  if (tipo === 'dataHora') {
+    const d = parseData_(v);
+    if (!d) return txt_(v);
+    const hora = d.getHours() || d.getMinutes() ? ' ' + pad2_(d.getHours()) + ':' + pad2_(d.getMinutes()) : '';
+    return pad2_(d.getDate()) + '/' + pad2_(d.getMonth() + 1) + '/' + d.getFullYear() + hora;
+  }
+  return txt_(v);
 }
 
 /** "código  -  nome", como o relatório de Pagamentos já traz (sem repetir o código). */
@@ -635,7 +651,7 @@ function processarRelatorio_(data, hojeIso, feriadosExtras, opcoes) {
         empresa: txt_(cel(row, col.empresa)),
         fornecedor: juntar_(cel(row, col.cdFornecedor), cel(row, col.fornecedor)),
         setor: juntar_(cel(row, col.cdSetor), cel(row, col.setor)),
-        extras: mapa.extras.map(function (x) { return [x.rotulo, txt_(cel(row, x.idx))]; })
+        extras: mapa.extras.map(function (x) { return [x.rotulo, valorExtra_(cel(row, x.idx), x.tipo)]; })
           .filter(function (x) { return x[1]; }),
         requisitante: txt_(cel(row, col.requisitante)),
         tipo: txt_(cel(row, col.tipo)),
