@@ -75,11 +75,10 @@ No topo há uma aba por setor: **Supply**, **Projetos**, **EP**, **GA** e **Dese
    (mesmo setor, usina, centro de custo, fornecedor e comentário) e mostra cada mudança:
    **Novo** (só na semana atual), **Removido** (só na anterior), **Valor alterado** (mesma data, outro valor),
    **Data alterada** (mesmo valor, outra data) e **Data e valor alterados**, com a data, o valor anterior, o atual e o Δ.
-7. **Gráfico "Variação da projeção semana a semana"** (abaixo da tabela): para cada Data do Fluxo, uma barra por setor com quanto
-   ele subiu (barra para cima) ou caiu (para baixo) em relação ao fluxo anterior, com todo o histórico. A comparação escolhida no
-   topo fica destacada (faixa laranja e valores nas barras). Passando o mouse, aparecem os valores e a mudança de cada setor e do total.
-   Botões: **R$**, **%** (mudança em % de cada setor, bom para comparar setores de tamanhos diferentes) e **Tabela** (total de cada
-   semana com a mudança embaixo). Segue o filtro de usinas.
+7. **Gráfico "Projeção total por semana"** (abaixo da tabela): um mini-gráfico por setor, cada um com a própria escala, com o total
+   de cada Data do Fluxo (todo o histórico). Em cima de cada um: o valor da semana atual e quanto mudou desde a anterior
+   (▼ caiu, ▲ subiu). As duas semanas comparadas ficam destacadas (faixa laranja e pontos maiores). Passando o mouse num ponto,
+   aparecem a data, o valor e a mudança para o fluxo anterior. Segue o filtro de usinas e as datas escolhidas no topo.
 8. Só consulta: nada é alterado na planilha. Para liberar a aba para alguém, use o setor **Desenvolvimento** na aba Acessos.
 
 **EP** (igual ao Supply, com uma projeção só)
